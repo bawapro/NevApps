@@ -93,11 +93,8 @@ The app features a custom **Regional Intelligence** system. Based on the user's 
 ## Documentation
 
 * [Architecture](ARCHITECTURE.md)
-* [Feature flows](FLOWS.md)
-* [Framework reference](REFERENCE.md) for the .NET classes, properties, and methods used in the solution
 * [Data specs](DATA-SPECS.md) for the Settings table and State preferences
-* [iPhone debug and release](IOS.md)
 * [Releases](RELEASES.md)
 
 ---
-*NevApps is built with ❤️ and .NET MAUI.*
+*NevApps is built with ❤️ and .NET 📱 MAUI.*

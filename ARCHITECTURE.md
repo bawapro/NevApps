@@ -63,6 +63,10 @@ section list. They use `MainLayout`'s detail navigation and scroll container.
 `/steps-tracker/view` lists saved step sessions and is one of those detail
 routes.
 
+`RouteMapDialog` shows the session path as an image. Live tracking refreshes
+from `StepTrackerHelper` route markers; View passes a still from saved
+`RawData` via `RouteRaw.ToImageSrc`. The legend marks Start, Stop, and Pause.
+
 ## WebView and mobile keyboard behavior
 
 The application intentionally keeps scrolling inside the CSS detail-page
@@ -172,6 +176,13 @@ and the View grid project the next occurrence on or after today from that Roj
 and Mah. The View grid orders by that next date. The saved date is shown next
 to the reminder type.
 
+When Shenshai is on and `shenshai_observances_import` is unset, the calendar
+can offer ZoroastrianObservances. Dialog loads via
+`NevAPIService.GetRemindersAsync`. Accept runs
+`ReminderService.ImportReminders` (dedupe Name+Type+Mah+Roj) and stores
+saved; decline stores declined. Reminders on `/reminders`. Grid filters by
+text, type, Mah, Roj, next-date range.
+
 The `Settings` table stores feature flags, country/currency values, category
 values, vehicle values, support state, announcements, and other app settings.
 A vehicle picture is stored on that vehicle's `Settings` row as a JPEG data
@@ -227,6 +238,10 @@ The Expense, Mileage, and Steps summaries project tracker records into `ChartEnt
 shared period selection, chart configuration, and currency filtering. `DashboardCharts` defines tracker measures,
 grouping fields, and aggregation. `ChartPlot` renders SVG charts and palettes. `ChartDrillDown` renders a breakdown
 or the records behind a selected value. `CustomChart` filters the same entries by one field and one or more values.
+
+Non-Income rows map to the Expenses measure; Category Income maps to the Income
+measure (`DashboardCharts.Expenses`), each with its own groupings and
+default-all-currencies.
 
 Mileage grouped bars show monthly clusters in **Year**. **All** uses annual clusters when multiple years have positive
 vehicle totals for the selected measure and currency, and monthly clusters when only one year qualifies.
