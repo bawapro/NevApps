@@ -1,0 +1,127 @@
+::deep .mud-table-container {
+    width: 100% !important;
+}
+
+::deep .mud-table-root {
+    table-layout: fixed !important;
+    width: 100% !important;
+}
+
+::deep .page-note {
+    font-style: italic;
+    opacity: 0.85;
+}
+
+::deep .weight-500 {
+    font-weight: 500;
+}
+
+::deep .weight-600 {
+    font-weight: 600;
+}
+
+::deep .weight-700 {
+    font-weight: 700;
+}
+
+::deep .weight-bold {
+    font-weight: bold;
+}
+
+::deep .muted-80 {
+    opacity: 0.8;
+}
+
+::deep .muted-75 {
+    opacity: 0.75;
+}
+
+::deep .muted-70 {
+    opacity: 0.7;
+}
+
+::deep .muted-60 {
+    opacity: 0.6;
+}
+
+::deep .muted-50 {
+    opacity: 0.5;
+}
+
+::deep .muted-30 {
+    opacity: 0.3;
+}
+
+::deep .muted-20 {
+    opacity: 0.2;
+}
+
+::deep .muted-85 {
+    opacity: 0.85;
+}
+
+::deep .expense-summary-grid .mud-table-cell {
+    overflow: visible;
+}
+
+.category-currency-block {
+    display: grid;
+    grid-template-columns: 1.25rem max-content;
+    justify-content: end;
+    align-items: center;
+    column-gap: 4px;
+    padding-right: 0.85rem;
+}
+
+.category-currency-block ::deep .mud-icon-root {
+    width: 1.25rem !important;
+    height: 1.25rem !important;
+    font-size: 1.15rem !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    line-height: 1 !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+}
+
+.category-currency-block ::deep .mud-icon-root svg {
+    width: 1.15rem;
+    height: 1.15rem;
+    display: block;
+}
+
+.category-currency-block .currency-amount {
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25rem;
+    white-space: nowrap;
+}
+
+.currency-code {
+    font-size: 0.68em;
+    font-weight: 500;
+    margin-left: 2px;
+    opacity: 0.85;
+}
+
+::deep .detail-card {
+    background-color: var(--mud-palette-background-grey);
+    border-left: 6px solid var(--mud-palette-primary);
+    border-radius: 0 8px 8px 0;
+    margin-left: 0;
+    width: 80%;
+}
+
+::deep .type-label {
+    line-height: 1;
+}
+
+::deep .income-title {
+    font-style: italic;
+    opacity: 0.85;
+}
+
+::deep .income-head {
+    width: 100%;
+}

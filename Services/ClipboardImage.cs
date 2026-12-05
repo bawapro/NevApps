@@ -3,11 +3,15 @@ namespace NevApps.Services;
 public static class ClipboardImage
 {
     // Clipboard APIs must be called on the UI thread.
-    public static Task<bool> HasImageAsync() =>
-        MainThread.InvokeOnMainThreadAsync(HasImageCore);
+    public static Task<bool> HasImageAsync()
+    {
+        return MainThread.InvokeOnMainThreadAsync(HasImageCore);
+    }
 
-    public static Task<Stream?> OpenImageStreamAsync() =>
-        MainThread.InvokeOnMainThreadAsync(OpenImageCoreAsync);
+    public static Task<Stream?> OpenImageStreamAsync()
+    {
+        return MainThread.InvokeOnMainThreadAsync(OpenImageCoreAsync);
+    }
 
 #if ANDROID
     private static global::Android.Content.ClipboardManager? Manager =>
@@ -77,7 +81,14 @@ public static class ClipboardImage
     }
 
 #else
-    private static bool HasImageCore() => false;
-    private static Task<Stream?> OpenImageCoreAsync() => Task.FromResult<Stream?>(null);
+    private static bool HasImageCore()
+    {
+        return false;
+    }
+
+    private static Task<Stream?> OpenImageCoreAsync()
+    {
+        return Task.FromResult<Stream?>(null);
+    }
 #endif
 }

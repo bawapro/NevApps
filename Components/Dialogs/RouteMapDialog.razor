@@ -1,0 +1,41 @@
+@inject StepTrackerHelper.IStepTrackerService Tracker
+@implements IDisposable
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">Route</MudText>
+    </TitleContent>
+    <DialogContent>
+        <img src="@imageSrc"
+             alt="Session route"
+             class="route-map"/>
+    </DialogContent>
+    <DialogActions>
+        <MudStack Row="true"
+                  Spacing="3"
+                  AlignItems="AlignItems.Center">
+            <MudStack Row="true"
+                      Spacing="1"
+                      AlignItems="AlignItems.Center">
+                <span class="route-dot start"></span>
+                <MudText Typo="Typo.caption">Start</MudText>
+            </MudStack>
+            <MudStack Row="true"
+                      Spacing="1"
+                      AlignItems="AlignItems.Center">
+                <span class="route-dot stop"></span>
+                <MudText Typo="Typo.caption">Stop</MudText>
+            </MudStack>
+            <MudStack Row="true"
+                      Spacing="1"
+                      AlignItems="AlignItems.Center">
+                <span class="route-dot pause"></span>
+                <MudText Typo="Typo.caption">Pause</MudText>
+            </MudStack>
+            <MudButton OnClick="Close"
+                       Variant="Variant.Text">
+                Close
+            </MudButton>
+        </MudStack>
+    </DialogActions>
+</MudDialog>

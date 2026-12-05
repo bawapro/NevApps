@@ -1,0 +1,140 @@
+<MudPaper Outlined="true"
+          Elevation="0"
+          Class="pa-3 mt-2">
+    <ChartPlot Groups="@groups"
+               Type="@Options.Type"
+               GroupField="@GroupField"
+               Measure="@measure"
+               Unit="@unit"
+               DistanceUnit="@DistanceUnit"
+               ColorScope="@ColorScope"
+               OnSelect="OpenRecords"
+               ShowEmptyMessage="@(selectedValues.Count > 0)">
+        <HeaderContent>
+            <MudText Typo="Typo.subtitle1">Custom Chart</MudText>
+        </HeaderContent>
+        <ChartActions>
+            <MudIconButton Icon="@Icons.Material.Filled.Clear"
+                           Size="Size.Small"
+                           Disabled="@(Saving || selectedValues.Count == 0)"
+                           OnClick="ClearSelection"
+                           aria-label="Clear custom chart values"
+                           title="Clear selected values"/>
+        </ChartActions>
+        <BeforePlot>
+            <MudStack Row="true"
+                      Wrap="Wrap.Wrap"
+                      Spacing="1"
+                      Class="my-2">
+                <MudSelect T="string"
+                           Label="Field"
+                           Value="@Options.Field"
+                           Disabled="@Saving"
+                           ValueChanged="ChangeField">
+                    @foreach (var field in fields)
+                    {
+                        <MudSelectItem Value="@field">@field</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudSelect T="DashboardChartType"
+                           Label="Chart Type"
+                           Value="@Options.Type"
+                           Disabled="@Saving"
+                           ValueChanged="value => OptionsChanged.InvokeAsync(Options with { Type = value })">
+                    @foreach (var type in Enum.GetValues<DashboardChartType>().Where(type => type != DashboardChartType.GroupedBar))
+                    {
+                        <MudSelectItem Value="@type">@TypeLabel(type)</MudSelectItem>
+                    }
+                </MudSelect>
+                @if (Tracker == DashboardCharts.Mileage || measures.Count > 1)
+                {
+                    <MudSelect T="string"
+                               Label="Measure"
+                               Value="@measure"
+                               Disabled="@Saving"
+                               ValueChanged="value => OptionsChanged.InvokeAsync(Options with { Measure = value })">
+                        @foreach (var choice in measures)
+                        {
+                            <MudSelectItem Value="@choice">@choice</MudSelectItem>
+                        }
+                    </MudSelect>
+                }
+            </MudStack>
+
+            @if (!string.IsNullOrEmpty(Options.Field))
+            {
+                <MudTextField T="string"
+                              Label="Search values"
+                              @bind-Value="valueSearch"
+                              Immediate="true"
+                              Clearable="true"
+                              Margin="Margin.Dense"/>
+                @if (selectedValues.Count > 0)
+                {
+                    <MudChipSet T="string">
+                        @foreach (var value in Options.SelectedValues)
+                        {
+                            <MudChip T="string"
+                                     @key="value"
+                                     Text="@value"
+                                     Size="Size.Small"
+                                     Disabled="@Saving"
+                                     OnClose="_ => SelectValue(value, false)"/>
+                        }
+                    </MudChipSet>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(valueSearch))
+                {
+                    var matches = values.Where(value => value.Contains(valueSearch.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+                    if (matches.Count == 0)
+                    {
+                        <MudText Typo="Typo.caption">No matching values.</MudText>
+                    }
+                    else
+                    {
+                        <div class="custom-chart-values"
+                             role="group"
+                             aria-label="Matching values">
+                            @foreach (var value in matches)
+                            {
+                                <MudCheckBox T="bool"
+                                             @key="value"
+                                             Label="@value"
+                                             Value="@selectedValues.Contains(value)"
+                                             ValueChanged="selected => SelectValue(value, selected)"
+                                             Disabled="@Saving"
+                                             Dense="true"/>
+                            }
+                        </div>
+                    }
+                }
+            }
+
+            @if (selectedValues.Count == 0)
+            {
+                <MudText Typo="Typo.body2">Choose a field and select values to show the chart.</MudText>
+            }
+            else
+            {
+                <MudText Typo="Typo.caption"
+                         Align="Align.Center"
+                         Class="d-block">@measure by @GroupField.ToLowerInvariant()</MudText>
+                @if (currencies.Count > 1)
+                {
+                    <MudSelect T="string"
+                               Label="Currency"
+                               Value="@currency"
+                               ValueChanged="ChangeCurrency"
+                               Margin="Margin.Dense"
+                               Dense="true">
+                        @foreach (var currencyCode in currencies)
+                        {
+                            <MudSelectItem Value="@currencyCode">@currencyCode</MudSelectItem>
+                        }
+                    </MudSelect>
+                }
+            }
+        </BeforePlot>
+    </ChartPlot>
+</MudPaper>

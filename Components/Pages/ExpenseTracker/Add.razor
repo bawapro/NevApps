@@ -1,1137 +1,444 @@
-﻿@inject IOcrService OcrService
+@inject IOcrService OcrService
 @inject ReceiptService ReceiptService
 @page "/expense-tracker/add"
-@using System.Text.RegularExpressions
-@using NevAPI.Models
 @using Plugin.Maui.OCR
-@using NevApps.Components.Dialogs
 
-<style>
-    .tiny-currency-icon {
-        font-size: 16px !important;
-        vertical-align: middle;
-    }
-
-    .section-pane:has(.home-footer) {
-        padding-bottom: calc(@(56 + FooterExtraLines * 22)px + var(--app-bottom-inset));
-    }
-</style>
-
-<PullToRefresh OnRefresh="OnPullRefresh">
-<MudContainer Class="pa-1 pb-1">
-    <MudStack Row="true"
-              AlignItems="AlignItems.Center"
-              Spacing="2">
-        <MudIcon Icon="@Icons.Material.Filled.ReceiptLong"
-                 Size="Size.Large"
-                 Color="Color.Primary"/>
-        <MudText Typo="Typo.h5"
-                 Color="Color.Primary"
-                 GutterBottom="false">
-            Expense Tracker
-        </MudText>
-    </MudStack>
-    <MudText Typo="Typo.subtitle1"
-             Style="font-style: italic; opacity: 0.85; letter-spacing: 0.3px;"
-             Class="ml-2 mt-1">
-        Add your income-expense details
-    </MudText>
-</MudContainer>
-
-@if (!string.IsNullOrEmpty(errorMsg))
-{
-    <MudAlert Severity="Severity.Error"
-              Variant="Variant.Filled"
-              Icon="@Icons.Material.Filled.Error"
-              Dense="true"
-              Class="my-4">
-        @errorMsg
-    </MudAlert>
-}
-<MudForm @ref="form"
-         @bind-IsValid="@isValid">
-    <MudAutocomplete T="ExpenseTracker"
-                     Label="Search by Category, Type, Place & Detail"
-                     ShrinkLabel="true"
-                     MaxItems="50"
-                     ValueChanged="OnSearchChanged"
-                     SearchFunc="OnSearch"
-                     AdornmentIcon="@Icons.Material.Filled.Search"
-                     AdornmentColor="Color.Secondary"
-                     Margin="Margin.Dense"
-                     Variant="Variant.Text"
-                     SelectValueOnTab="true"
-                     ToStringFunc="@(e => e == null ? null : string.Join(" • ", new[] { e.Category, e.Type, e.Place, e.Detail }.Where(s => !string.IsNullOrEmpty(s))))"
-                     Dense="true"
-                     Clearable="true"
-                     OpenOnFocus="true"
-                     ShowProgressIndicator="true"
-                     ProgressIndicatorColor="Color.Secondary"
-                     Class="pa-2"/>
-    <MudExpansionPanels Class="mx-2"
-                        Elevation="2"
-                        Square="true"
-                        Outlined="true">
-        <MudStack Spacing="1"
-                  AlignItems="AlignItems.Start"
-                  Class="pb-2">
+<div class="expense-add"
+     style="--footer-extra-lines: @FooterExtraLines">
+    <PullToRefresh OnRefresh="OnPullRefresh">
+        <MudContainer Class="pa-1 pb-1">
             <MudStack Row="true"
-                      Spacing="1"
-                      AlignItems="AlignItems.Center">
-                <MudButton OnClick="OnScan"
-                           Color="Color.Warning"
-                           Size="Size.Small"
-                           Variant="Variant.Text"
-                           IconSize="Size.Small"
-                           Disabled="isLoading"
-                           StartIcon="@Icons.Material.Rounded.Receipt">
-                    Scan Receipt
-                </MudButton>
-                @if (Constants.IsAdmin && !string.IsNullOrWhiteSpace(ocrRawText))
-                {
-                    <MudButton OnClick="ShowScannedText"
-                               Color="Color.Secondary"
-                               Size="Size.Small"
-                               Variant="Variant.Text"
-                               StartIcon="@Icons.Material.Filled.ContentCopy">
-                        Open receipt
-                    </MudButton>
-                }
+                      AlignItems="AlignItems.Center"
+                      Spacing="2">
+                <MudIcon Icon="@Icons.Material.Filled.ReceiptLong"
+                         Size="Size.Large"
+                         Color="Color.Primary"/>
+                <MudText Typo="Typo.h5"
+                         Color="Color.Primary"
+                         GutterBottom="false">
+                    Expense Tracker
+                </MudText>
             </MudStack>
-            @if (isLoading)
-            {
-                <MudProgressLinear Indeterminate="true"
-                                   Color="Color.Primary"
-                                   Class="my-1"/>
-            }
-        </MudStack>
-        <MudExpansionPanel @ref="expensePanel"
-                           @bind-Expanded="expenseExpanded"
-                           Text="Expense"
-                           Dense="true"
-                           Class="mb-4 rounded-lg"
-                           Style="border-left: 6px solid var(--mud-palette-info); font-weight:bold;
-            background-color: var(--mud-palette-surface);
-            box-shadow: 0 4px 12px rgba(0,0,0,0.08);">
-            <MudGrid Spacing="2">
-                <MudItem xs="6"
-                         sm="6"
-                         md="3">
-                    <MudTextField T="DateTime?"
-                                  Format="yyyy-MM-dd"
-                                  Label="Date"
-                                  InputType="InputType.Date"
-                                  Value="date"
-                                  ValueChanged="OnDateChanged"
-                                  Error="dateInvalid"
-                                  ErrorText="This date is not valid. Choose the correct date."/>
-                </MudItem>
+            <MudText Typo="Typo.subtitle1"
+                     Class="ml-2 mt-1 page-note">
+                Add your income-expense details
+            </MudText>
+        </MudContainer>
 
-                <MudItem xs="6"
-                         sm="6"
-                         md="3">
+        @if (!string.IsNullOrEmpty(errorMsg))
+        {
+            <MudAlert Severity="Severity.Error"
+                      Variant="Variant.Filled"
+                      Icon="@Icons.Material.Filled.Error"
+                      Dense="true"
+                      Class="my-4">
+                @errorMsg
+            </MudAlert>
+        }
+        <MudForm @ref="form"
+                 @bind-IsValid="@isValid">
+            <MudAutocomplete T="ExpenseTracker"
+                             Label="Search by Category, Type, Place & Detail"
+                             ShrinkLabel="true"
+                             MaxItems="50"
+                             ValueChanged="OnSearchChanged"
+                             SearchFunc="OnSearch"
+                             AdornmentIcon="@Icons.Material.Filled.Search"
+                             AdornmentColor="Color.Secondary"
+                             Margin="Margin.Dense"
+                             Variant="Variant.Text"
+                             SelectValueOnTab="true"
+                             ToStringFunc="@(e => e == null ? null : string.Join(" • ", new[] { e.Category, e.Type, e.Place, e.Detail }.Where(s => !string.IsNullOrEmpty(s))))"
+                             Dense="true"
+                             Clearable="true"
+                             OpenOnFocus="true"
+                             ShowProgressIndicator="true"
+                             ProgressIndicatorColor="Color.Secondary"
+                             Class="pa-2"/>
+            <MudExpansionPanels Class="mx-2"
+                                Elevation="2"
+                                Square="true"
+                                Outlined="true">
+                <MudStack Spacing="1"
+                          AlignItems="AlignItems.Start"
+                          Class="pb-2">
                     <MudStack Row="true"
-                              AlignItems="AlignItems.End"
-                              Spacing="0">
-                        <MudMenu Icon="@currencyIcon"
-                                 Label="@selectedCurrency"
-                                 Variant="Variant.Text"
-                                 Color="Color.Primary"
-                                 Dense="true">
-                            @foreach (var currencyCode in expenseCurrencyCodes)
-                            {
-                                <MudMenuItem OnClick="@(() => SelectCurrency(currencyCode))">
-                                    @currencyCode
-                                </MudMenuItem>
-                            }
-                        </MudMenu>
-                        <MudStack Spacing="0"
-                                  Style="flex: 1;">
-                            <MudNumericField @bind-Value="price"
-                                             T="decimal?"
-                                             Label="@AmountLabel"
-                                             IconSize="Size.Small"
-                                             Required="true"
-                                             Margin="Margin.Dense"
-                                             InputMode="@(InputMode.@decimal)"
-                                             Format="N2"
-                                             Culture="@CultureInfo.InvariantCulture"
-                                             Min="1"
-                                             Placeholder="0.00"
-                                             Clearable="true"
-                                             HideSpinButtons="true"/>
-                            @if (ShowCurrencyCodeBelowAmount)
-                            {
-                                <MudText Typo="Typo.caption"
-                                         Align="Align.Center"
-                                         Style="opacity: 0.7;">(@selectedCurrency)
-                                </MudText>
-                            }
-                        </MudStack>
+                              Spacing="1"
+                              AlignItems="AlignItems.Center">
+                        <MudButton OnClick="OnScan"
+                                   Color="Color.Warning"
+                                   Size="Size.Small"
+                                   Variant="Variant.Text"
+                                   IconSize="Size.Small"
+                                   Disabled="isLoading"
+                                   StartIcon="@Icons.Material.Rounded.Receipt">
+                            Scan Receipt
+                        </MudButton>
+                        @if (Constants.IsAdmin && !string.IsNullOrWhiteSpace(ocrRawText))
+                        {
+                            <MudButton OnClick="ShowScannedText"
+                                       Color="Color.Secondary"
+                                       Size="Size.Small"
+                                       Variant="Variant.Text"
+                                       StartIcon="@Icons.Material.Filled.ContentCopy">
+                                Open receipt
+                            </MudButton>
+                        }
                     </MudStack>
-                </MudItem>
-
-                <MudItem xs="6"
-                         sm="6"
-                         md="3">
-                    <MudAutocomplete Value="category"
-                                     ValueChanged="OnCategoryChanged"
-                                     @ref="categoryRef"
-                                     T="string"
-                                     Label="Category"
-                                     HelperText="Select Category First"
-                                     MaxLength="50"
-                                     MaxItems="50"
-                                     MaxHeight="200"
-                                     SearchFunc="GetCategories"
-                                     Validation="@(new Func<string, IEnumerable<string>>(ValidateCategoryType))"
-                                     IconSize="Size.Small"
-                                     AdornmentIcon="@Icons.Material.Filled.Abc"
-                                     Variant="Variant.Text"
-                                     Margin="Margin.Dense"
-                                     AnchorOrigin="Origin.TopLeft"
-                                     TransformOrigin="Origin.BottomLeft"
-                                     PopoverClass="app-autocomplete-list"
-                                     Dense="true"
-                                     Clearable="true"
-                                     Required="true"
-                                     CoerceText="true"
-                                     CoerceValue="true"/>
-                </MudItem>
-
-                <MudItem xs="6"
-                         sm="6"
-                         md="3">
-                    <MudAutocomplete Value="type"
-                                     ValueChanged="OnTypeChanged"
-                                     @ref="typeRef"
-                                     T="string"
-                                     Label="Type"
-                                     HelperText="@typeHelperText"
-                                     MaxLength="50"
-                                     MaxItems="50"
-                                     MaxHeight="200"
-                                     SearchFunc="GetTypes"
-                                     Validation="@(new Func<string, IEnumerable<string>>(ValidateCategoryType))"
-                                     IconSize="Size.Small"
-                                     AdornmentIcon="@Icons.Material.Filled.AutoAwesome"
-                                     Variant="Variant.Text"
-                                     Margin="Margin.Dense"
-                                     Disabled="typeDisabled"
-                                     AnchorOrigin="Origin.TopLeft"
-                                     TransformOrigin="Origin.BottomLeft"
-                                     PopoverClass="app-autocomplete-list"
-                                     Dense="true"
-                                     Clearable="true"
-                                     Required="true"
-                                     CoerceText="false"
-                                     CoerceValue="true"/>
-                </MudItem>
-
-                <MudItem xs="12"
-                         sm="12"
-                         md="6">
-                    <MudAutocomplete Value="place"
-                                     ValueChanged="OnPlaceChanged"
-                                     @ref="placeRef"
-                                     T="string"
-                                     Label="Place"
-                                     HelperText="Select Place After Type"
-                                     MaxLength="50"
-                                     MaxItems="50"
-                                     MaxHeight="200"
-                                     SearchFunc="GetPlaces"
-                                     Validation="@(new Func<string, IEnumerable<string>>(ValidatePlace))"
-                                     IconSize="Size.Small"
-                                     AdornmentIcon="@Icons.Material.Filled.Bungalow"
-                                     Variant="Variant.Text"
-                                     Margin="Margin.Dense"
-                                     Disabled="placeDisabled"
-                                     AnchorOrigin="Origin.TopLeft"
-                                     TransformOrigin="Origin.BottomLeft"
-                                     PopoverClass="app-autocomplete-list"
-                                     Dense="true"
-                                     Clearable="true"
-                                     Required="true"
-                                     CoerceText="false"
-                                     CoerceValue="true"/>
-                    @if (isScan && !string.IsNullOrWhiteSpace(streetAddress))
+                    @if (isLoading)
                     {
-                        <MudStack Row="false">
-                            <MudText>@streetAddress</MudText>
-                            <MudCheckBox @bind-Value="streetAddressAdd"
-                                         Label="Add this to Mileage Tracker"
+                        <MudProgressLinear Indeterminate="true"
+                                           Color="Color.Primary"
+                                           Class="my-1"/>
+                    }
+                </MudStack>
+                <MudExpansionPanel @ref="expensePanel"
+                                   @bind-Expanded="expenseExpanded"
+                                   Text="Expense"
+                                   Dense="true"
+                                   Class="mb-4 rounded-lg panel-info">
+                    <MudGrid Spacing="2">
+                        <MudItem xs="6"
+                                 sm="6"
+                                 md="3">
+                            <MudTextField T="DateTime?"
+                                          Format="yyyy-MM-dd"
+                                          Label="Date"
+                                          InputType="InputType.Date"
+                                          Value="date"
+                                          ValueChanged="OnDateChanged"
+                                          Error="dateInvalid"
+                                          ErrorText="This date is not valid. Choose the correct date."/>
+                        </MudItem>
+
+                        <MudItem xs="6"
+                                 sm="6"
+                                 md="3">
+                            <MudStack Row="true"
+                                      AlignItems="AlignItems.End"
+                                      Spacing="0">
+                                <MudMenu Icon="@currencyIcon"
+                                         Label="@selectedCurrency"
+                                         Variant="Variant.Text"
+                                         Color="Color.Primary"
+                                         Dense="true">
+                                    @foreach (var currencyCode in expenseCurrencyCodes)
+                                    {
+                                        <MudMenuItem OnClick="@(() => SelectCurrency(currencyCode))">
+                                            @currencyCode
+                                        </MudMenuItem>
+                                    }
+                                </MudMenu>
+                                <MudStack Spacing="0"
+                                          Class="amount-field">
+                                    <MudNumericField @bind-Value="price"
+                                                     T="decimal?"
+                                                     Label="@AmountLabel"
+                                                     IconSize="Size.Small"
+                                                     Required="true"
+                                                     Margin="Margin.Dense"
+                                                     InputMode="@(InputMode.@decimal)"
+                                                     Format="N2"
+                                                     Culture="@CultureInfo.InvariantCulture"
+                                                     Min="1"
+                                                     Placeholder="0.00"
+                                                     Clearable="true"
+                                                     HideSpinButtons="true"/>
+                                    @if (ShowCurrencyCodeBelowAmount)
+                                    {
+                                        <MudText Typo="Typo.caption"
+                                                 Align="Align.Center"
+                                                 Class="currency-hint">(@selectedCurrency)
+                                        </MudText>
+                                    }
+                                </MudStack>
+                            </MudStack>
+                        </MudItem>
+
+                        <MudItem xs="6"
+                                 sm="6"
+                                 md="3">
+                            <MudAutocomplete Value="category"
+                                             ValueChanged="OnCategoryChanged"
+                                             @ref="categoryRef"
+                                             T="string"
+                                             Label="Category"
+                                             HelperText="Select Category First"
+                                             MaxLength="50"
+                                             MaxItems="50"
+                                             MaxHeight="200"
+                                             SearchFunc="GetCategories"
+                                             Validation="@(new Func<string, IEnumerable<string>>(ValidateCategoryType))"
+                                             IconSize="Size.Small"
+                                             AdornmentIcon="@Icons.Material.Filled.Abc"
+                                             Variant="Variant.Text"
+                                             Margin="Margin.Dense"
+                                             AnchorOrigin="Origin.TopLeft"
+                                             TransformOrigin="Origin.BottomLeft"
+                                             PopoverClass="app-autocomplete-list"
+                                             Dense="true"
+                                             Clearable="true"
+                                             Required="true"
+                                             CoerceText="true"
+                                             CoerceValue="true"/>
+                        </MudItem>
+
+                        <MudItem xs="6"
+                                 sm="6"
+                                 md="3">
+                            <MudAutocomplete Value="type"
+                                             ValueChanged="OnTypeChanged"
+                                             @ref="typeRef"
+                                             T="string"
+                                             Label="Type"
+                                             HelperText="@typeHelperText"
+                                             MaxLength="50"
+                                             MaxItems="50"
+                                             MaxHeight="200"
+                                             SearchFunc="GetTypes"
+                                             Validation="@(new Func<string, IEnumerable<string>>(ValidateCategoryType))"
+                                             IconSize="Size.Small"
+                                             AdornmentIcon="@Icons.Material.Filled.AutoAwesome"
+                                             Variant="Variant.Text"
+                                             Margin="Margin.Dense"
+                                             Disabled="typeDisabled"
+                                             AnchorOrigin="Origin.TopLeft"
+                                             TransformOrigin="Origin.BottomLeft"
+                                             PopoverClass="app-autocomplete-list"
+                                             Dense="true"
+                                             Clearable="true"
+                                             Required="true"
+                                             CoerceText="false"
+                                             CoerceValue="true"/>
+                        </MudItem>
+
+                        <MudItem xs="12"
+                                 sm="12"
+                                 md="6">
+                            <MudAutocomplete Value="place"
+                                             ValueChanged="OnPlaceChanged"
+                                             @ref="placeRef"
+                                             T="string"
+                                             Label="Place"
+                                             HelperText="Select Place After Type"
+                                             MaxLength="50"
+                                             MaxItems="50"
+                                             MaxHeight="200"
+                                             SearchFunc="GetPlaces"
+                                             Validation="@(new Func<string, IEnumerable<string>>(ValidatePlace))"
+                                             IconSize="Size.Small"
+                                             AdornmentIcon="@Icons.Material.Filled.Bungalow"
+                                             Variant="Variant.Text"
+                                             Margin="Margin.Dense"
+                                             Disabled="placeDisabled"
+                                             AnchorOrigin="Origin.TopLeft"
+                                             TransformOrigin="Origin.BottomLeft"
+                                             PopoverClass="app-autocomplete-list"
+                                             Dense="true"
+                                             Clearable="true"
+                                             Required="true"
+                                             CoerceText="false"
+                                             CoerceValue="true"/>
+                            @if (isScan && !string.IsNullOrWhiteSpace(streetAddress))
+                            {
+                                <MudStack Row="false">
+                                    <MudText>@streetAddress</MudText>
+                                    <MudCheckBox @bind-Value="streetAddressAdd"
+                                                 Label="Add this to Mileage Tracker"
+                                                 Size="Size.Small"
+                                                 Color="Color.Secondary"
+                                                 Dense="true"/>
+                                </MudStack>
+                            }
+                        </MudItem>
+
+                        <MudItem xs="12"
+                                 sm="12"
+                                 md="6">
+                            <MudAutocomplete @bind-Value="detail"
+                                             @ref="detailRef"
+                                             T="string"
+                                             Label="Detail"
+                                             SearchFunc="GetDetails"
+                                             MaxItems="50"
+                                             MaxLength="200"
+                                             MaxHeight="200"
+                                             Disabled="detailDisabled"
+                                             IconSize="Size.Small"
+                                             AdornmentIcon="@Icons.Material.Filled.Notes"
+                                             Variant="Variant.Text"
+                                             Margin="Margin.Dense"
+                                             AnchorOrigin="Origin.TopLeft"
+                                             TransformOrigin="Origin.BottomLeft"
+                                             PopoverClass="app-autocomplete-list"
+                                             Dense="true"
+                                             Clearable="true"
+                                             Required="true"
+                                             CoerceText="false"
+                                             CoerceValue="true"/>
+                        </MudItem>
+
+                    </MudGrid>
+                </MudExpansionPanel>
+
+                <MudExpansionPanel Text="Auto Pay"
+                                   Dense="true"
+                                   Class="mb-4 rounded-lg panel-success">
+                    <MudGrid>
+                        <MudItem xs="12"
+                                 sm="12"
+                                 md="6">
+                            <MudSelect T="string"
+                                       Label="Frequency"
+                                       Value="frequency"
+                                       ValueChanged="OnAutoPayDateChanged"
+                                       Margin="Margin.Dense"
+                                       Dense="true"
+                                       AdornmentIcon="@Icons.Material.Filled.CalendarMonth"
+                                       IconSize="Size.Small">
+                                @foreach (var kvp in Constants.AutoPay.Frequencies)
+                                {
+                                    <MudSelectItem Value="@kvp.Key">@kvp.Value</MudSelectItem>
+                                }
+                            </MudSelect>
+                        </MudItem>
+
+                        <MudItem xs="12"
+                                 sm="12"
+                                 md="6">
+                            <MudDatePicker @bind-Date="autoPayDate"
+                                           Label="AutoPay Date"
+                                           DateFormat="yyyy-MM-dd"
+                                           IconSize="Size.Small"
+                                           Margin="Margin.Dense"
+                                           Variant="Variant.Text"
+                                           Class="autopay-date"
+                                           Disabled="true"/>
+                        </MudItem>
+                    </MudGrid>
+                </MudExpansionPanel>
+
+                <MudExpansionPanel Text="Trip"
+                                   Dense="true"
+                                   Class="mb-4 rounded-lg panel-warning">
+                    <MudGrid>
+                        <MudItem xs="12"
+                                 sm="12"
+                                 md="6">
+                            <MudCheckBox T="bool?"
+                                         Value="tripEnabled"
+                                         ValueChanged="OnTripChanged"
+                                         Label="Trip Enabled"
                                          Size="Size.Small"
                                          Color="Color.Secondary"
                                          Dense="true"/>
-                        </MudStack>
-                    }
-                </MudItem>
+                            <MudText Typo="Typo.caption"
+                                     Color="Color.Warning">@tripMsg</MudText>
+                        </MudItem>
 
-                <MudItem xs="12"
-                         sm="12"
-                         md="6">
-                    <MudAutocomplete @bind-Value="detail"
-                                     @ref="detailRef"
-                                     T="string"
-                                     Label="Detail"
-                                     SearchFunc="GetDetails"
-                                     MaxItems="50"
-                                     MaxLength="200"
-                                     MaxHeight="200"
-                                     Disabled="detailDisabled"
-                                     IconSize="Size.Small"
-                                     AdornmentIcon="@Icons.Material.Filled.Notes"
-                                     Variant="Variant.Text"
-                                     Margin="Margin.Dense"
-                                     AnchorOrigin="Origin.TopLeft"
-                                     TransformOrigin="Origin.BottomLeft"
-                                     PopoverClass="app-autocomplete-list"
-                                     Dense="true"
-                                     Clearable="true"
-                                     Required="true"
-                                     CoerceText="false"
-                                     CoerceValue="true"/>
-                </MudItem>
+                        <MudItem xs="12"
+                                 sm="12"
+                                 md="6">
+                            <MudAutocomplete @bind-Value="tripName"
+                                             T="string"
+                                             Label="Trip Destination"
+                                             SearchFunc="GetTrips"
+                                             MaxLength="75"
+                                             MaxItems="50"
+                                             MaxHeight="200"
+                                             IconSize="Size.Small"
+                                             AdornmentIcon="@Icons.Material.Filled.ModeOfTravel"
+                                             Variant="Variant.Text"
+                                             Margin="Margin.Dense"
+                                             AnchorOrigin="Origin.TopLeft"
+                                             TransformOrigin="Origin.BottomLeft"
+                                             PopoverClass="app-autocomplete-list"
+                                             Dense="true"
+                                             Clearable="true"
+                                             CoerceText="false"
+                                             CoerceValue="true"/>
+                        </MudItem>
+                    </MudGrid>
+                </MudExpansionPanel>
+            </MudExpansionPanels>
+        </MudForm>
 
-            </MudGrid>
-        </MudExpansionPanel>
+        <MudStack Row="true"
+                  AlignItems="AlignItems.Center"
+                  Justify="Justify.Center"
+                  Class="py-2">
+            <MudButton OnClick="OnSubmit"
+                       Color="Color.Primary"
+                       Size="Size.Small"
+                       Variant="Variant.Outlined"
+                       IconSize="Size.Small"
+                       StartIcon="@Icons.Material.Rounded.Save"
+                       Disabled="isDisabled">
+                Save
+            </MudButton>
 
-        <MudExpansionPanel Text="Auto Pay"
-                           Dense="true"
-                           Class="mb-4 rounded-lg"
-                           Style="border-left: 6px solid var(--mud-palette-success); font-weight:bold;
-            background-color: var(--mud-palette-surface);
-            box-shadow: 0 4px 12px rgba(0,0,0,0.08);">
-            <MudGrid>
-                <MudItem xs="12"
-                         sm="12"
-                         md="6">
-                    <MudSelect T="string"
-                               Label="Frequency"
-                               Value="frequency"
-                               ValueChanged="OnAutoPayDateChanged"
-                               Margin="Margin.Dense"
-                               Dense="true"
-                               AdornmentIcon="@Icons.Material.Filled.CalendarMonth"
-                               IconSize="Size.Small">
-                        @foreach (var kvp in Constants.AutoPay.Frequencies)
-                        {
-                            <MudSelectItem Value="@kvp.Key">@kvp.Value</MudSelectItem>
-                        }
-                    </MudSelect>
-                </MudItem>
+            <MudButton OnClick="OnClear"
+                       Color="Color.Default"
+                       Size="Size.Small"
+                       Variant="Variant.Outlined"
+                       IconSize="Size.Small"
+                       StartIcon="@Icons.Material.Rounded.ClearAll">
+                Clear
+            </MudButton>
 
-                <MudItem xs="12"
-                         sm="12"
-                         md="6">
-                    <MudDatePicker @bind-Date="autoPayDate"
-                                   Label="AutoPay Date"
-                                   DateFormat="yyyy-MM-dd"
-                                   IconSize="Size.Small"
-                                   Margin="Margin.Dense"
-                                   Variant="Variant.Text"
-                                   Style="font-size:small"
-                                   Disabled="true"/>
-                </MudItem>
-            </MudGrid>
-        </MudExpansionPanel>
+            <MudButton OnClick="OnView"
+                       Size="Size.Small"
+                       Color="Color.Tertiary"
+                       Variant="Variant.Outlined"
+                       IconSize="Size.Small"
+                       StartIcon="@Icons.Material.Rounded.TableView"
+                       Disabled="isDisabled">
+                View
+            </MudButton>
+        </MudStack>
 
-        <MudExpansionPanel Text="Trip"
-                           Dense="true"
-                           Class="mb-4 rounded-lg"
-                           Style="border-left: 6px solid var(--mud-palette-warning); font-weight:bold;
-            background-color: var(--mud-palette-surface);
-            box-shadow: 0 4px 12px rgba(0,0,0,0.08);">
-            <MudGrid>
-                <MudItem xs="12"
-                         sm="12"
-                         md="6">
-                    <MudCheckBox T="bool?"
-                                 Value="tripEnabled"
-                                 ValueChanged="OnTripChanged"
-                                 Label="Trip Enabled"
-                                 Size="Size.Small"
-                                 Color="Color.Secondary"
-                                 Dense="true"/>
-                    <MudText Typo="Typo.caption"
-                             Color="Color.Warning">@tripMsg</MudText>
-                </MudItem>
+        <div class="home-footer">
+            <div class="item">
+                Expense <br/>
+                <MudIcon Class="tiny-currency-icon"
+                         Size="Size.Small"
+                         Icon="@SettingsService.GetCurrencyIconForCode(homeCurrency)"/>
+                <strong class="expense">@($"{HomeExpenseTotal:N2}")</strong>
+                @foreach (var total in expenseTotalsByCurrency.Where(x => !string.Equals(x.Key, homeCurrency, StringComparison.OrdinalIgnoreCase)))
+                {
+                    <br/>
+                    <MudIcon Class="tiny-currency-icon"
+                             Size="Size.Small"
+                             Icon="@SettingsService.GetCurrencyIconForCode(total.Key)"/>
+                    <strong class="expense">@FooterAmount(total.Value, total.Key)</strong>
+                }
+            </div>
 
-                <MudItem xs="12"
-                         sm="12"
-                         md="6">
-                    <MudAutocomplete @bind-Value="tripName"
-                                     T="string"
-                                     Label="Trip Destination"
-                                     SearchFunc="GetTrips"
-                                     MaxLength="75"
-                                     MaxItems="50"
-                                     MaxHeight="200"
-                                     IconSize="Size.Small"
-                                     AdornmentIcon="@Icons.Material.Filled.ModeOfTravel"
-                                     Variant="Variant.Text"
-                                     Margin="Margin.Dense"
-                                     AnchorOrigin="Origin.TopLeft"
-                                     TransformOrigin="Origin.BottomLeft"
-                                     PopoverClass="app-autocomplete-list"
-                                     Dense="true"
-                                     Clearable="true"
-                                     CoerceText="false"
-                                     CoerceValue="true"/>
-                </MudItem>
-            </MudGrid>
-        </MudExpansionPanel>
-    </MudExpansionPanels>
-</MudForm>
+            <div class="divider"></div>
 
-<MudStack Row="true"
-          AlignItems="AlignItems.Center"
-          Justify="Justify.Center"
-          Class="py-2">
-    <MudButton OnClick="OnSubmit"
-               Color="Color.Primary"
-               Size="Size.Small"
-               Variant="Variant.Outlined"
-               IconSize="Size.Small"
-               StartIcon="@Icons.Material.Rounded.Save"
-               Disabled="isDisabled">
-        Save
-    </MudButton>
+            <div class="item">
+                Income <br/>
+                <MudIcon Class="tiny-currency-icon"
+                         Size="Size.Small"
+                         Icon="@SettingsService.GetCurrencyIconForCode(homeCurrency)"/>
+                <strong class="income">@($"{HomeIncomeTotal:N2}")</strong>
+                @foreach (var total in incomeTotalsByCurrency.Where(x => !string.Equals(x.Key, homeCurrency, StringComparison.OrdinalIgnoreCase)))
+                {
+                    <br/>
+                    <MudIcon Class="tiny-currency-icon"
+                             Size="Size.Small"
+                             Icon="@SettingsService.GetCurrencyIconForCode(total.Key)"/>
+                    <strong class="income">@FooterAmount(total.Value, total.Key)</strong>
+                }
+            </div>
 
-    <MudButton OnClick="OnClear"
-               Color="Color.Default"
-               Size="Size.Small"
-               Variant="Variant.Outlined"
-               IconSize="Size.Small"
-               StartIcon="@Icons.Material.Rounded.ClearAll">
-        Clear
-    </MudButton>
+            <div class="divider"></div>
 
-    <MudButton OnClick="OnView"
-               Size="Size.Small"
-               Color="Color.Tertiary"
-               Variant="Variant.Outlined"
-               IconSize="Size.Small"
-               StartIcon="@Icons.Material.Rounded.TableView"
-               Disabled="isDisabled">
-        View
-    </MudButton>
-</MudStack>
+            <div class="year">
+                Month <br/>
+                @DateTime.Now.ToString("MMMM")
+            </div>
+        </div>
+    </PullToRefresh>
 
-<div class="home-footer">
-    <div class="item">
-        Expense <br/>
-        <MudIcon Class="tiny-currency-icon"
-                 Size="Size.Small"
-                 Icon="@SettingsService.GetCurrencyIconForCode(homeCurrency)"/>
-        <strong class="expense">@($"{HomeExpenseTotal:N2}")</strong>
-        @foreach (var total in expenseTotalsByCurrency.Where(x => !string.Equals(x.Key, homeCurrency, StringComparison.OrdinalIgnoreCase)))
-        {
-            <br/>
-            <MudIcon Class="tiny-currency-icon"
-                     Size="Size.Small"
-                     Icon="@SettingsService.GetCurrencyIconForCode(total.Key)"/>
-            <strong class="expense">@FooterAmount(total.Value, total.Key)</strong>
-        }
-    </div>
-
-    <div class="divider"></div>
-
-    <div class="item">
-        Income <br/>
-        <MudIcon Class="tiny-currency-icon"
-                 Size="Size.Small"
-                 Icon="@SettingsService.GetCurrencyIconForCode(homeCurrency)"/>
-        <strong class="income">@($"{HomeIncomeTotal:N2}")</strong>
-        @foreach (var total in incomeTotalsByCurrency.Where(x => !string.Equals(x.Key, homeCurrency, StringComparison.OrdinalIgnoreCase)))
-        {
-            <br/>
-            <MudIcon Class="tiny-currency-icon"
-                     Size="Size.Small"
-                     Icon="@SettingsService.GetCurrencyIconForCode(total.Key)"/>
-            <strong class="income">@FooterAmount(total.Value, total.Key)</strong>
-        }
-    </div>
-
-    <div class="divider"></div>
-
-    <div class="year">
-        Month <br/>
-        @DateTime.Now.ToString("MMMM")
-    </div>
 </div>
-</PullToRefresh>
-
-@code {
-
-    private bool isLoading, isValid, typeDisabled = true, placeDisabled = true, detailDisabled = true, isDisabled, categorySetting, expenseExpanded, isScan, streetAddressAdd;
-    private string ocrRawText = "";
-    private bool? tripEnabled = false;
-    private decimal? price;
-    private string? category, type, place, detail, frequency, tripName, errorMsg, currencyIcon, streetAddress;
-    private string selectedCurrency = "CAD";
-    private List<string> expenseCurrencyCodes = new();
-    private string homeCurrency = "CAD";
-    private Dictionary<string, decimal> expenseTotalsByCurrency = new();
-    private Dictionary<string, decimal> incomeTotalsByCurrency = new();
-    private decimal HomeExpenseTotal => expenseTotalsByCurrency.GetValueOrDefault(homeCurrency);
-    private decimal HomeIncomeTotal => incomeTotalsByCurrency.GetValueOrDefault(homeCurrency);
-    private const string AmountLabel = "Amount";
-
-    private bool ShowCurrencyCodeBelowAmount =>
-        currencyIcon == Icons.Material.Filled.AttachMoney &&
-        !string.Equals(selectedCurrency, expenseCurrencyCodes.FirstOrDefault(), StringComparison.OrdinalIgnoreCase);
-
-    private string tripMsg => tripEnabled == true ? "Disable once your trip is over." : "Enable when starting a new trip.";
-    private string typeHelperText = "Select Type Next";
-    private DateTime? date, autoPayDate;
-    private bool dateInvalid;
-    private MudAutocomplete<string>? categoryRef, typeRef, placeRef, detailRef;
-    private MudExpansionPanel? expensePanel;
-    private List<string>? types, places;
-    private MudForm? form;
-
-    protected override async Task OnInitializedAsync()
-    {
-        date = DateTime.Today;
-        (tripEnabled, tripName) = StateService.GetTripState();
-        await LoadPageDataAsync(pickDefaultCurrency: true);
-    }
-
-    private async Task OnPullRefresh()
-    {
-        (tripEnabled, tripName) = StateService.GetTripState();
-        await LoadPageDataAsync(pickDefaultCurrency: false);
-    }
-
-    private async Task LoadPageDataAsync(bool pickDefaultCurrency)
-    {
-        try
-        {
-            currencyIcon = await SettingsService.GetCurrencyIcon();
-            expenseCurrencyCodes = await SettingsService.GetExpenseCurrencyCodesAsync();
-            if (pickDefaultCurrency || !expenseCurrencyCodes.Contains(selectedCurrency, StringComparer.OrdinalIgnoreCase))
-                selectedCurrency = expenseCurrencyCodes.FirstOrDefault() ?? "CAD";
-            currencyIcon = SettingsService.GetCurrencyIconForCode(selectedCurrency);
-            await LoadFooterTotals();
-        }
-        catch (Exception ex)
-        {
-            LoggerService.Log($"LoadPageDataAsync - {GetType().FullName}", ex);
-            Snackbar.Add(Constants.OnLoadErrorMessage, Severity.Error);
-        }
-    }
-
-    private async Task LoadFooterTotals()
-    {
-        homeCurrency = await SettingsService.GetHomeCurrencyCodeAsync();
-        var expenses = await ExpenseTrackerService.GetAllExpensesAsync();
-        var currentMonth = expenses.Where(e => e.Date.Year == DateTime.Today.Year &&
-                                               e.Date.Month == DateTime.Today.Month);
-        expenseTotalsByCurrency = currentMonth
-            .Where(e => e.Category != "Income")
-            .GroupBy(e => string.IsNullOrWhiteSpace(e.CurrencyCode) ? homeCurrency : e.CurrencyCode.ToUpperInvariant())
-            .ToDictionary(g => g.Key, g => Math.Round(g.Sum(e => e.Price), 2));
-        incomeTotalsByCurrency = currentMonth
-            .Where(e => e.Category == "Income")
-            .GroupBy(e => string.IsNullOrWhiteSpace(e.CurrencyCode) ? homeCurrency : e.CurrencyCode.ToUpperInvariant())
-            .ToDictionary(g => g.Key, g => Math.Round(g.Sum(e => e.Price), 2));
-    }
-
-    private int FooterExtraLines =>
-        Math.Max(
-            expenseTotalsByCurrency.Count(x => !string.Equals(x.Key, homeCurrency, StringComparison.OrdinalIgnoreCase)),
-            incomeTotalsByCurrency.Count(x => !string.Equals(x.Key, homeCurrency, StringComparison.OrdinalIgnoreCase)));
-
-    private string FooterAmount(decimal amount, string currencyCode)
-    {
-        var value = amount.ToString("N2");
-        return currencyCode != homeCurrency &&
-               SettingsService.GetCurrencyIconForCode(currencyCode) == Icons.Material.Filled.AttachMoney
-            ? $"{value} ({currencyCode})"
-            : value;
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        //Message Box works here
-        try
-        {
-            if (firstRender)
-            {
-                var Settings = await SettingsService.GetSettingsAsync();
-                var country = Settings.Where(x => x.SettingKey == "country");
-                var CategorySetting = Settings.Where(x => x.SettingKey == "category");
-
-                if (!CategorySetting.Any())
-                {
-                    isDisabled = true;
-                    await DialogService.ShowMessageBoxAsync("Getting Started", "No categories found yet.\nSelect them in Settings - ⚙️ to begin.");
-                    StateHasChanged();
-                    return;
-                }
-
-                if (country != null && country.Where(x => x.SettingKey == "country").FirstOrDefault()!.SettingValue == "NA")
-                {
-                    isDisabled = true;
-                    await DialogService.ShowMessageBoxAsync("Getting Started", "No country selected yet.\nSelect your country in Settings - ⚙️ to begin.");
-                    StateHasChanged();
-                    return;
-                }
-
-                if (!string.IsNullOrEmpty(CategorySetting.FirstOrDefault()!.SettingValue))
-                    categorySetting = true;
-            }
-        }
-        catch (Exception ex)
-        {
-            LoggerService.Log($"OnAfterRenderAsync - {GetType().FullName}", ex);
-        }
-    }
-
-    private async Task<IEnumerable<ExpenseTracker>> OnSearch(string value, CancellationToken token)
-    {
-        var obj = await ExpenseTrackerService.SearchExpenseAsync(value);
-        return obj.DistinctBy(d => d.Detail);
-    }
-
-    private void OnSearchChanged(ExpenseTracker? newValue)
-    {
-        if (newValue != null)
-        {
-            category = newValue.Category;
-            type = newValue.Type;
-            place = newValue.Place;
-            detail = newValue.Detail;
-            price = newValue.Price;
-            selectedCurrency = string.IsNullOrWhiteSpace(newValue.CurrencyCode)
-                ? expenseCurrencyCodes.FirstOrDefault() ?? selectedCurrency
-                : newValue.CurrencyCode;
-            currencyIcon = SettingsService.GetCurrencyIconForCode(selectedCurrency);
-            typeDisabled = false;
-            placeDisabled = false;
-            detailDisabled = false;
-            expenseExpanded = true;
-        }
-        else
-            expenseExpanded = false;
-    }
-
-    private async Task<IEnumerable<string>> GetCategories(string value, CancellationToken token)
-    {
-        var categories = await ExpenseTrackerService.GetCategoriesAsync(value, !categorySetting);
-
-        if (!categories.Any(c => c.Equals("Income", StringComparison.OrdinalIgnoreCase)))
-        {
-            categories.Insert(0, "Income");
-        }
-
-        return categories;
-    }
-
-    private void OnCategoryChanged(string value)
-    {
-        category = value;
-
-        if (!string.IsNullOrEmpty(category))
-            typeDisabled = false;
-        else
-            typeDisabled = true;
-
-        if (categorySetting)
-        {
-            if (category == "Bank")
-                typeHelperText = "e.g. Cash, Cheque, Credit Card, Draft, Fee, Transfer";
-            else if (category == "Car")
-                typeHelperText = "e.g. Gas, Parking, Rental, Insurance, Toll, Service";
-            else if (category == "Food")
-                typeHelperText = "e.g. Dine-in, Takeout, Drinks, DoorDash, UberEats";
-            else if (category == "Medical")
-                typeHelperText = "e.g. Doctor, Pharmacy, Lab, Therapy";
-            else if (category == "Income")
-                typeHelperText = "e.g. Salary, Bonus, Investment, Refund";
-            else if (category == "Travel")
-                typeHelperText = "e.g. Hotel, Ticket, Ferry, Bus, Turo, Uber";
-            else if (category == "Shopping")
-                typeHelperText = "e.g. Online, Electronics, Groceries, Gifts, Store";
-            else if (category == "Payment")
-                typeHelperText = "e.g. Car, Rent, Utilities, Subscription, Insurance";
-            else
-                typeHelperText = "Select Type after Category";
-        }
-    }
-
-    private void OnTypeChanged(string value)
-    {
-        type = value;
-
-        if (!string.IsNullOrEmpty(type))
-            placeDisabled = false;
-        else
-            placeDisabled = true;
-    }
-
-    private void OnPlaceChanged(string value)
-    {
-        place = value;
-        if (!string.IsNullOrEmpty(place))
-            detailDisabled = false;
-        else
-            detailDisabled = true;
-    }
-
-    private IEnumerable<string> ValidateCategoryType(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            yield return "This is required.";
-            yield break;
-        }
-
-        if (!Regex.IsMatch(value.Trim(), @"^[a-zA-Z]+$"))
-        {
-            yield return "Only letters allowed.";
-        }
-
-        if (value.Trim().Length < 3 || value.Trim().Length > 20)
-            yield return "Must be at least 3-20 characters.";
-    }
-
-    private IEnumerable<string> ValidatePlace(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            yield return "Place is required.";
-            yield break;
-        }
-
-        if (!Regex.IsMatch(value.Trim(), @"^[a-zA-Z0-9'’\- &.,()/]+$"))
-        {
-            yield return "Only letters, numbers and some special characters allowed.";
-        }
-
-        if (value.Trim().Length < 2 || value.Trim().Length > 50)
-            yield return "Name must be at least 3-50 characters.";
-    }
-
-    private async Task<IEnumerable<string>> GetTypes(string value, CancellationToken token)
-    {
-        if (!string.IsNullOrEmpty(value))
-        {
-            var obj = await ExpenseTrackerService.GetTypesAsync(category);
-            types = obj.ToList();
-            return types
-                .Where(p => p.ToLowerInvariant().Contains(value, StringComparison.OrdinalIgnoreCase))
-                .OrderBy(p => p.StartsWith(value, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
-                .ThenBy(p => p);
-        }
-
-        return await ExpenseTrackerService.GetTypesAsync(category);
-    }
-
-    private async Task<IEnumerable<string>> GetPlaces(string value, CancellationToken token)
-    {
-        if (!string.IsNullOrEmpty(value))
-        {
-            var obj = await ExpenseTrackerService.GetPlacesAsync(type);
-            places = obj.ToList();
-            return places
-                .Where(p => p.ToLowerInvariant().Contains(value, StringComparison.OrdinalIgnoreCase))
-                .OrderBy(p => p.StartsWith(value, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
-                .ThenBy(p => p);
-        }
-
-        return await ExpenseTrackerService.GetPlacesAsync(type);
-    }
-
-    private async Task<IEnumerable<string>> GetDetails(string value, CancellationToken token)
-    {
-        return await ExpenseTrackerService.GetDetailsAsync(value);
-    }
-
-    private async Task<IEnumerable<string?>> GetTrips(string value, CancellationToken token)
-    {
-        return await ExpenseTrackerService.GetTripsAsync(value);
-    }
-
-    private void OnDateChanged(DateTime? value)
-    {
-        date = value == null ? DateTime.Now : value;
-        dateInvalid = !IsPlausibleExpenseDate(date);
-        UpdateAutoPayDate();
-    }
-
-    private static bool IsPlausibleExpenseDate(DateTime? value)
-    {
-        if (value == null)
-            return true;
-
-        var day = value.Value.Date;
-        return day.Year >= 2000 && day <= DateTime.Today.AddDays(1);
-    }
-
-    private void OnAutoPayDateChanged(string? value)
-    {
-        frequency = value;
-        UpdateAutoPayDate();
-    }
-
-    private void UpdateAutoPayDate()
-    {
-        if (!string.IsNullOrEmpty(frequency) && date.HasValue)
-            autoPayDate = ExpenseTrackerService.GetNextDate(date.Value, frequency);
-    }
-
-    private void OnTripChanged(bool? value)
-    {
-        tripEnabled = value;
-        tripName = value == null || !value.Value ? string.Empty : tripName;
-        StateService.SetTripState(tripEnabled!.Value, tripName!);
-    }
-
-    private void SelectCurrency(string currencyCode)
-    {
-        selectedCurrency = currencyCode;
-        currencyIcon = SettingsService.GetCurrencyIconForCode(selectedCurrency);
-    }
-
-    private async Task OnSubmit()
-    {
-        await form!.Validate();
-
-        if (!isValid)
-        {
-            Snackbar.Add("Please fill in all required fields correctly.", Severity.Error);
-            return;
-        }
-
-        if (price == null || price < 1)
-        {
-            Snackbar.Add("Amount must be at least 1.", Severity.Warning);
-            return;
-        }
-
-        if (date == null || string.IsNullOrEmpty(category) || string.IsNullOrEmpty(type) || string.IsNullOrEmpty(place) || string.IsNullOrEmpty(detail))
-        {
-            Snackbar.Add("Please fill in all required fields maked with *", Severity.Warning);
-            return;
-        }
-
-        if (!IsPlausibleExpenseDate(date))
-        {
-            dateInvalid = true;
-            Snackbar.Add("The date is not valid. Correct it before saving.", Severity.Warning);
-            return;
-        }
-
-        if (tripEnabled == true && string.IsNullOrEmpty(tripName))
-        {
-            Snackbar.Add("Please provide a trip destination or disable the trip option.", Severity.Warning);
-            return;
-        }
-
-        try
-        {
-            var newExpense = new ExpenseTracker
-            {
-                Date = DateOnly.FromDateTime(date!.Value),
-                Category = category!.Trim(),
-                Type = type!.Trim(),
-                Place = place!.Trim(),
-                Price = price!.Value,
-                CurrencyCode = selectedCurrency,
-                Detail = detail!.Trim(),
-                AutoPay = string.IsNullOrEmpty(frequency) ? null : 1,
-                Frequency = frequency,
-                AutoPayDate = autoPayDate != null ? DateOnly.FromDateTime(autoPayDate.Value) : null,
-                TripFlag = tripEnabled == null ? null : tripEnabled.Value ? 1 : null,
-                TripDestination = tripEnabled == null ? null : tripEnabled.Value ? tripName : null
-            };
-
-            var n = await ExpenseTrackerService.AddExpenseAsync(newExpense);
-
-            if (n > 0)
-            {
-                Snackbar.Add("Entry added successfully!", Severity.Success);
-                await LoadFooterTotals();
-
-                //Add entry in Mileage if Address is found on receipt scan.
-                if (isScan && streetAddressAdd)
-                {
-                    var Settings = await SettingsService.GetSettingsAsync();
-                    var vehicles = Settings.Where(x => x.SettingKey == "vehicle").Select(s => s.SettingValue).ToList();
-                    var isHome = !string.IsNullOrEmpty(Settings.FirstOrDefault(x => x.SettingKey == "startlocation")?.SettingValue);
-                    var vehicle = vehicles[0];
-                    var (latestRecord, mileage, fuelMileage, economy) = await MileageTrackerService.GetLatestRecordAsync(vehicle);
-
-                    var addAddress = new MileageTracker
-                    {
-                        Vehicle = vehicle,
-                        Date = DateOnly.FromDateTime(date!.Value),
-                        OdoStart = latestRecord!.OdoEnd,
-                        OdoEnd = 0,
-                        Distance = 0,
-                        Start = isHome ? "Home" : string.Empty,
-                        End = place + "*" + streetAddress
-                    };
-
-                    await MileageTrackerService.AddMileageAsync(addAddress);
-                }
-            }
-
-            if (!string.IsNullOrEmpty(tripName))
-                StateService.SetTripState(tripEnabled!.Value, tripName);
-        }
-        catch (DbUpdateException ex)
-        {
-            if (ex.InnerException is SqliteException sqliteEx && sqliteEx.SqliteErrorCode == 19) // 19 is SQLITE_CONSTRAINT
-            {
-                errorMsg = "Duplicate entry entered.";
-            }
-            else
-            {
-                errorMsg = "An error occurred while saving.";
-            }
-        }
-        catch (Exception ex)
-        {
-            errorMsg = ex.Message;
-            LoggerService.Log($"Submit - {GetType().FullName}", ex);
-        }
-    }
-
-    private async Task OnClear()
-    {
-        date = DateTime.Today;
-        dateInvalid = false;
-        price = null;
-        ocrRawText = "";
-
-        await Task.WhenAll(categoryRef!.ClearAsync(), typeRef!.ClearAsync(), placeRef!.ClearAsync(), detailRef!.ClearAsync());
-
-        await categoryRef.ResetValidationAsync();
-        await typeRef.ResetValidationAsync();
-        await placeRef.ResetValidationAsync();
-        await detailRef.ResetValidationAsync();
-
-        frequency = null;
-        autoPayDate = null;
-        isScan = false;
-        streetAddressAdd = false;
-        errorMsg = "";
-    }
-
-    private void OnView()
-    {
-        NavigationManager.NavigateTo("/expense-tracker/view");
-    }
-
-    private async Task OnScan()
-    {
-        try
-        {
-            isScan = true;
-            var status = await Permissions.CheckStatusAsync<Permissions.Camera>();
-
-            if (status != PermissionStatus.Granted)
-            {
-                status = await Permissions.RequestAsync<Permissions.Camera>();
-                if (status != PermissionStatus.Granted) return;
-            }
-
-            var photo = await MediaPicker.Default.CapturePhotoAsync(new MediaPickerOptions());
-
-            if (photo == null) return;
-
-            isLoading = true;
-            expenseExpanded = true;
-            typeDisabled = false;
-            placeDisabled = false;
-            detailDisabled = false;
-            StateHasChanged();
-            await Task.Yield();
-
-            // WARM UP THE OCR ENGINE (Fixes the iPhone error)
-            await OcrService.InitAsync();
-
-            if (Constants.IsAdmin)
-            {
-                try
-                {
-                    await ProcessLocal(photo);
-                    //await ProcessCloud(photo);
-                }
-                catch
-                {
-                    errorMsg += " Continuing with local scan.";
-                    await ProcessLocal(photo);
-                }
-            }
-            else
-                await ProcessLocal(photo);
-        }
-        catch (Exception ex)
-        {
-            errorMsg = ex.Message;
-            LoggerService.Log($"OnScan - {GetType().FullName}", ex);
-        }
-        finally
-        {
-            if (isLoading)
-            {
-                isLoading = false;
-                await OpenExpensePanelAsync();
-                StateHasChanged();
-            }
-        }
-    }
-
-    private async Task ProcessLocal(FileResult photo)
-    {
-        using var stream = await photo.OpenReadAsync();
-        using var ms = new MemoryStream();
-        await stream.CopyToAsync(ms);
-        ms.Position = 0;
-        var imageBytes = ms.ToArray();
-        var optimizedBytes = await ReceiptService.PreprocessImageForOcrAsync(imageBytes);
-
-        var options = new OcrOptions.Builder()
-            .SetLanguage("en-US")
-            .SetTryHard(true)
-            .Build();
-
-        var placesFromDb = await ExpenseTrackerService.GetPlacesForReceiptScanAsync();
-        var result = await Task.Run(() => OcrService.RecognizeTextAsync(optimizedBytes, options));
-        var lineText = result?.Lines is { Count: > 0 } ? string.Join('\n', result.Lines) : "";
-        var ocrText = result?.Lines is { Count: > 0 } ? lineText : result?.AllText;
-        ocrRawText = ocrText;
-
-        if (result != null && result.Success && !string.IsNullOrWhiteSpace(ocrText))
-        {
-            var read = await Task.Run(() =>
-            {
-                var parsed = ReceiptService.ParseReceiptData(ocrText);
-                var found = ReceiptService.FindMatchingPlaces(ocrText, placesFromDb);
-                return (parsed, found);
-            });
-            date = read.parsed.dateTime == DateTime.MinValue ? DateTime.Today : read.parsed.dateTime.Date;
-            dateInvalid = !IsPlausibleExpenseDate(date);
-            price = read.parsed.Price;
-
-            var matches = read.found;
-            if (matches.Count == 1)
-                await ApplyScannedPlaceAsync(matches[0]);
-            else if (matches.Count > 1)
-                await ChooseScannedPlaceAsync(matches);
-        }
-
-        StateHasChanged();
-    }
-
-    private async Task ShowScannedText()
-    {
-        var parameters = new DialogParameters<ScannedText>
-        {
-            { x => x.Text, ocrRawText }
-        };
-        var options = new DialogOptions
-        {
-            CloseButton = true,
-            MaxWidth = MaxWidth.Small,
-            FullWidth = true
-        };
-        var dialog = await DialogService.ShowAsync<ScannedText>("Scanned text", parameters, options);
-        var result = await dialog.Result;
-        if (result is { Canceled: false })
-            Snackbar.Add("Scanned text copied.", Severity.Success);
-    }
-
-    private async Task ChooseScannedPlaceAsync(IReadOnlyList<string> matches)
-    {
-        var parameters = new DialogParameters<ReceiptPlaces>
-        {
-            { x => x.MatchingPlaces, matches }
-        };
-        var options = new DialogOptions
-        {
-            CloseButton = true,
-            MaxWidth = MaxWidth.ExtraSmall,
-            FullWidth = true,
-            BackdropClick = false
-        };
-
-        var dialog = await DialogService.ShowAsync<ReceiptPlaces>("Select Place", parameters, options);
-        var chosen = await dialog.Result;
-        if (chosen is not { Canceled: false, Data: string selected } || string.IsNullOrWhiteSpace(selected))
-            return;
-
-        await ApplyScannedPlaceAsync(selected);
-    }
-
-    private async Task OpenExpensePanelAsync()
-    {
-        expenseExpanded = true;
-        if (expensePanel != null)
-            await expensePanel.ExpandAsync();
-    }
-
-    private async Task ApplyScannedPlaceAsync(string selected)
-    {
-        place = selected;
-        (category, type, detail) = await ExpenseTrackerService.GetDataByPlaceAsync(selected);
-        typeDisabled = false;
-        placeDisabled = false;
-        detailDisabled = false;
-    }
-
-    private async Task ProcessCloud(FileResult photo)
-    {
-        try
-        {
-            errorMsg = "";
-            var stream = await photo.OpenReadAsync();
-            var imageBytes = await ReceiptService.ResizeAndConvertToJpegAsync(stream);
-            var optimizedPhoto = await ReceiptService.ConvertBytesToFileResult(imageBytes, photo.FileName);
-            var response = await NevAPIService.ParseReceiptImageAsync(optimizedPhoto, "Retail");
-
-            if (response.IsSuccessStatusCode)
-            {
-                var result = await response.Content.ReadFromJsonAsync<ReceiptResult>();
-
-                if (result != null && string.IsNullOrEmpty(result.Error))
-                {
-                    date = result.TransactionDate?.Date ?? DateTime.Today;
-                    dateInvalid = !IsPlausibleExpenseDate(date);
-                    price = Convert.ToDecimal(result.AmountDetails ?? "0");
-
-                    if (!string.IsNullOrEmpty(result.MerchantDetails) && result.MerchantDetails.Contains('*'))
-                    {
-                        var parts = result.MerchantDetails.Split('*');
-                        place = parts[0];
-                        streetAddress = parts.Length > 1 ? parts[1] : "";
-                        (category, type, detail) = await ExpenseTrackerService.GetDataByPlaceAsync(place);
-                    }
-                }
-                else
-                {
-                    //errorMsg = result?.Error ?? "The API completed but returned an empty structural payload.";
-                    throw new InvalidDataException(errorMsg);
-                }
-            }
-            else
-            {
-                //errorMsg = await response.Content.ReadAsStringAsync();
-                throw new InvalidDataException(errorMsg);
-            }
-        }
-        catch (Exception ex)
-        {
-            //errorMsg = $"Error processing: {ex.Message}";
-            throw new InvalidDataException(errorMsg);
-        }
-
-        StateHasChanged();
-    }
-
-}

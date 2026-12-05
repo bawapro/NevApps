@@ -1,7 +1,7 @@
 using NevApps.Classes;
 using SwipeDirection = MudBlazor.SwipeDirection;
 
-namespace MobileNevApps.Tests.Classes;
+namespace NevApps.Tests.Classes;
 
 public class AppNavTests
 {

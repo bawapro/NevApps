@@ -2,7 +2,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using NevDBClass.Data;
 
-namespace MobileNevApps.Tests.Helpers;
+namespace NevApps.Tests.Helpers;
 
 internal sealed class TestDbContextFactory : IDbContextFactory<SqLiteDbContext>, IDisposable
 {

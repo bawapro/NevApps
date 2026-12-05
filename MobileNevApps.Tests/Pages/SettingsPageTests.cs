@@ -1,9 +1,9 @@
 using Bunit;
 using NevApps.Components.Pages.Settings;
-using MobileNevApps.Tests.Helpers;
+using NevApps.Tests.Helpers;
 using SettingsView = NevApps.Components.Pages.Settings.View;
 
-namespace MobileNevApps.Tests.Pages;
+namespace NevApps.Tests.Pages;
 
 public class SettingsPageTests : BunitPageContext
 {

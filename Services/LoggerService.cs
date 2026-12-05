@@ -4,10 +4,9 @@ namespace NevApps.Services;
 
 public class LoggerService
 {
-    private static readonly Regex LineNumberRegex = new(@":line\s+(\d+)", RegexOptions.Compiled);
-
+    private static readonly Regex LineNumberRegex = new(@":line\s+(\d+)", RegexOptions.Compiled),
     // Strip machine-specific home dirs from stack traces (C:\Users\name\, /Users/name/, /home/name/).
-    private static readonly Regex UserHomePathRegex = new(
+        UserHomePathRegex = new(
         @"([A-Za-z]:\\Users\\[^\\]+\\|/(?:Users|home)/[^/]+/)",
         RegexOptions.Compiled);
 

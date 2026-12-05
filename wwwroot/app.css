@@ -143,6 +143,25 @@ body {
 /* Add-page autocompletes open above the field (see PopoverClass). Inline
    max-height from MudBlazor is 300px and gets clipped by the keypad; this
    wins and makes the list itself the scroller. */
+
+/* Filter popovers render in the MudBlazor portal, outside the component,
+   so isolated razor.css cannot reach them. */
+.mud-popover.expense-filter-popover {
+    width: 280px;
+    max-width: 90vw;
+    z-index: 1500;
+}
+
+.mud-popover.grid-filter-popover {
+    width: 300px;
+}
+
+.mud-popover.reminder-filter-popover {
+    max-width: calc(100vw - 32px);
+    max-height: 75dvh;
+    overflow-y: auto;
+}
+
 .mud-popover.app-autocomplete-list {
     max-height: min(40dvh, 200px) !important;
     overflow-y: auto !important;
@@ -164,6 +183,13 @@ html.app-android .mud-popover.app-autocomplete-list {
 
 .section-pane:has(.status-footer-container) {
     padding-bottom: calc(72px + var(--app-bottom-inset));
+}
+
+.section-pane .steps-session-pane {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
 }
 
 .section-shell.is-settling .section-pane {

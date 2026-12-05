@@ -1,7 +1,7 @@
 using NevApps.Services;
 using NevDBClass.Models;
 
-namespace MobileNevApps.Tests.Helpers;
+namespace NevApps.Tests.Helpers;
 
 internal sealed class AppTestHarness : IDisposable
 {
@@ -11,7 +11,7 @@ internal sealed class AppTestHarness : IDisposable
 
     public AppTestHarness()
     {
-        TempDir = Path.Combine(Path.GetTempPath(), "MobileNevAppsTests", Guid.NewGuid().ToString("N"));
+        TempDir = Path.Combine(Path.GetTempPath(), "NevAppsTests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(TempDir);
         Db = new TestDbContextFactory();
         Logger = new LoggerService(Path.Combine(TempDir, "logs"));

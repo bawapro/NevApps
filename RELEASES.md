@@ -1,16 +1,56 @@
 # Release History
 
-Release date is the day the build was pushed to the store. Commit date comes from git. Version and build are the ones recorded for that store release.
+Release date is the day the build was pushed to the store. Commit date comes from git. Version and build are the ones
+recorded for that store release.
+
+## 3.5 (35)
+
+**Changes include; Dashboard charts for Expense, Income, Mileage & Steps, custom charts, AutoPay charts, Shenshai reminder tab, chart gesture fixes, and Steps unit, Walk totals, and refresh fixes.**
+
+| Commit date | Release date | Version | Build |
+|-------------|--------------|---------|-------|
+| 2026-12-03  | 2026-12-03   | 3.5     | 35    |
+
+- Added configurable Expense, Income, Mileage, and Steps dashboard charts with period filters, breakdowns, and custom
+  colors.
+- Added custom charts with searchable, multi-select values.
+- Added per-payment charts to the AutoPay **All** view, with monthly totals for a selected year and annual totals for multi-year history.
+- Added Import-Export feature to transfer the chart configurations across devices.
+
+## 3.4 (34)
+
+**Changes include; startup reduced time, ZObservances, View-Swipe, Reminder filter, Route-map changes, AutoPay & Mileage Edit Fixes.**
+
+| Commit date | Release date | Version | Build |
+|-------------|--------------|---------|-------|
+| 2026-11-21  | 2026-11-20   | 3.4     | 34    |
+
+## 3.3 (33)
+
+**StepTracker with DB, Route Diagram, Dashboard & View Implemented**
+
+| Commit date | Release date | Version | Build |
+|-------------|--------------|---------|-------|
+| 2026-11-03  | 2026-11-03   | 3.3     | 33    |
+
+## 3.1 (31)
+
+**Added images-to-db & announce_refresh_income changes**
+
+| Commit date | Release date | Version | Build |
+|-------------|--------------|---------|-------|
+| 2026-10-18  | 2026-10-20   | 3.1     | 31    |
 
 ## 3.0 (30)
 
-**Implemented Themes, Swiping, Multi-currency, Pull-up-refresh; Fixed Feedback; Enhanced ScanReceipt, Dashboard, Reminders & Settings.**
+**Implemented Themes, Swiping, Multi-currency, Pull-up-refresh; Fixed Feedback; Enhanced ScanReceipt, Dashboard,
+Reminders & Settings.**
 
 | Commit date | Release date | Version | Build |
-| --- | --- | --- | --- |
-| 2026-09-28 | 2026-09-27 | 3.0 | 30 |
+|-------------|--------------|---------|-------|
+| 2026-09-28  | 2026-09-27   | 3.0     | 30    |
 
-Current app version (`ApplicationDisplayVersion` 3.0.0). This is the public shape of the work on `bug/feedback`
+App version for this release (`ApplicationDisplayVersion` 3.0.0). This is the public shape of the work on `bug/feedback`
 after the Reminders announcement.
 
 ### Navigation and appearance
@@ -47,8 +87,8 @@ after the Reminders announcement.
 **Code cleanup & refactoring done before new features/changes are added.**
 
 | Commit date | Release date | Version | Build |
-| --- | --- | --- | --- |
-| 2026-08-31 | 2026-09-01 | 2.5 | 25 |
+|-------------|--------------|---------|-------|
+| 2026-08-31  | 2026-09-01   | 2.5     | 25    |
 
 - Dead code removed.
 - AutoPay date is updated from one service call instead of from the pages.
@@ -58,8 +98,8 @@ after the Reminders announcement.
 **New Reminders Feature, Bug Fix in AutoPay Update, Migration Insert on Restore & Broadcast Notification Fix on Read**
 
 | Commit date | Release date | Version | Build |
-| --- | --- | --- | --- |
-| 2026-08-05 | 2026-07-05 | 2.4 | 24 |
+|-------------|--------------|---------|-------|
+| 2026-08-05  | 2026-07-05   | 2.4     | 24    |
 
 - Reminders added.
 - AutoPay update bug fixed.
@@ -71,8 +111,8 @@ after the Reminders announcement.
 **Steps Tracker**
 
 | Commit date | Release date | Version | Build |
-| --- | --- | --- | --- |
-| 2026-07-16 | 2026-07-21 | 1.9 | 19 |
+|-------------|--------------|---------|-------|
+| 2026-07-16  | 2026-07-21   | 1.9     | 19    |
 
 - Step tracking on Android and iOS.
 - Shenshai code refactoring in the same change.
@@ -82,8 +122,8 @@ after the Reminders announcement.
 **Moon Phases**
 
 | Commit date | Release date | Version | Build |
-| --- | --- | --- | --- |
-| 2026-06-29 | 2026-07-05 | 1.6 | 16 |
+|-------------|--------------|---------|-------|
+| 2026-06-29  | 2026-07-05   | 1.6     | 16    |
 
 - Moon phases on the Shenshai calendar.
 - Muhurat opens in a dialog.
@@ -94,8 +134,8 @@ after the Reminders announcement.
 **Scan Receipts**
 
 | Commit date | Release date | Version | Build |
-| --- | --- | --- | --- |
-| 2026-06-25 | 2026-06-26 | 1.4 | 14 |
+|-------------|--------------|---------|-------|
+| 2026-06-25  | 2026-06-26   | 1.4     | 14    |
 
 - A photographed receipt can be scanned into Expense and Mileage.
 
@@ -104,19 +144,21 @@ after the Reminders announcement.
 **Custom Filter Implementation**
 
 | Commit date | Release date | Version | Build |
-| --- | --- | --- | --- |
-| 2026-06-09 | 2026-06-09 | 1.2 | 12 |
+|-------------|--------------|---------|-------|
+| 2026-06-09  | 2026-06-09   | 1.2     | 12    |
 
 - Custom filters on the tracker lists.
 - Turning AutoPay off clears its fields.
 
 ## 1.1 (11)
 
-**First Commit from MacOS. Changes wrt showing only numbers and . in case of decimal in keypad instead of Qwerty type in Expense & Mileage. Removed Catalyst, Windows blocks from Program.cs. Added iOS block for getting the app release date in View Settings.**
+**First Commit from MacOS. Changes wrt showing only numbers and . in case of decimal in keypad instead of Qwerty type in
+Expense & Mileage. Removed Catalyst, Windows blocks from Program.cs. Added iOS block for getting the app release date in
+View Settings.**
 
 | Commit date | Release date | Version | Build |
-| --- | --- | --- | --- |
-| 2026-05-20 | 2026-05-20 | 1.1 | 11 |
+|-------------|--------------|---------|-------|
+| 2026-05-20  | 2026-05-20   | 1.1     | 11    |
 
 - Expense and Mileage decimal fields use a numeric keypad.
 - Mac Catalyst and Windows startup blocks removed.
@@ -127,8 +169,8 @@ after the Reminders announcement.
 **iOS Testing on Apple Platform & Launching on App Store**
 
 | Commit date | Release date | Version | Build |
-| --- | --- | --- | --- |
-|  | 2026-05-19 | 1.0.9 | 10 |
+|-------------|--------------|---------|-------|
+|             | 2026-05-19   | 1.0.9   | 10    |
 
 - Tested on iOS and launched on the App Store.
 
@@ -137,19 +179,20 @@ after the Reminders announcement.
 **Multiple Announcements, Remove AutoPay Headers**
 
 | Commit date | Release date | Version | Build |
-| --- | --- | --- | --- |
-| 2026-05-12 | 2026-05-12 | 1.0.8 | 9 |
+|-------------|--------------|---------|-------|
+| 2026-05-12  | 2026-05-12   | 1.0.8   | 9     |
 
 - More than one announcement can be shown.
 - AutoPay headers removed.
 
 ## 1.0.7 (8)
 
-**Muhurat period fix, Dialog window BackDropClick set to false, FuelRate N2 to N3 and Edge-to-Edge addition in Android OnCreate**
+**Muhurat period fix, Dialog window BackDropClick set to false, FuelRate N2 to N3 and Edge-to-Edge addition in Android
+OnCreate**
 
 | Commit date | Release date | Version | Build |
-| --- | --- | --- | --- |
-| 2026-04-16 | 2026-04-16 | 1.0.7 | 8 |
+|-------------|--------------|---------|-------|
+| 2026-04-16  | 2026-04-16   | 1.0.7   | 8     |
 
 - Muhurat period calculation fixed.
 - Dialogs stay open when the backdrop is clicked.
@@ -159,8 +202,8 @@ after the Reminders announcement.
 ## Google PlayStore Launch Version
 
 | Commit date | Release date | Version | Build |
-| --- | --- | --- | --- |
-| 2026-04-14 | 2026-04-14 |  |  |
+|-------------|--------------|---------|-------|
+| 2026-04-14  | 2026-04-14   |         |       |
 
 This release marks the transition from a local, personal tool to a public-ready fully-featured Mobile App.
 
@@ -197,8 +240,8 @@ This release marks the transition from a local, personal tool to a public-ready 
 **Version Change (Production Release)**
 
 | Commit date | Release date | Version | Build |
-| --- | --- | --- | --- |
-|  | 2026-04-12 | 1.0.6 | 7 |
+|-------------|--------------|---------|-------|
+|             | 2026-04-12   | 1.0.6   | 7     |
 
 - Production release number set to 1.0.6, build 7.
 
@@ -207,8 +250,8 @@ This release marks the transition from a local, personal tool to a public-ready 
 **Income color changes in AutoPay and Expense, Removed income from CategorySelection, Code Cleanup**
 
 | Commit date | Release date | Version | Build |
-| --- | --- | --- | --- |
-| 2026-04-12 | 2026-04-12 | 1.0.5 | 6 |
+|-------------|--------------|---------|-------|
+| 2026-04-12  | 2026-04-12   | 1.0.5   | 6     |
 
 - Income amounts use a distinct color in AutoPay and Expense.
 - Income removed from category selection.
@@ -216,11 +259,12 @@ This release marks the transition from a local, personal tool to a public-ready 
 
 ## 1.0.4 (5)
 
-**Changes wrt Akshay's comments: Remove income from category selection, show list of vehicles under autocomplete, empty dashboard message, circular progress bar in announcements.**
+**Changes wrt Akshay's comments: Remove income from category selection, show list of vehicles under autocomplete, empty
+dashboard message, circular progress bar in announcements.**
 
 | Commit date | Release date | Version | Build |
-| --- | --- | --- | --- |
-| 2026-04-05 | 2026-04-05 | 1.0.4 | 5 |
+|-------------|--------------|---------|-------|
+| 2026-04-05  | 2026-04-05   | 1.0.4   | 5     |
 
 - Income removed from the category list.
 - Saved vehicles are listed under the autocomplete.
@@ -229,11 +273,12 @@ This release marks the transition from a local, personal tool to a public-ready 
 
 ## 1.0.3 (4)
 
-**Code cleanup, Fixes for Summary Mileage Distance values, EV labels, and minor corrections. Fetch Sunrise-sunset API once a day.**
+**Code cleanup, Fixes for Summary Mileage Distance values, EV labels, and minor corrections. Fetch Sunrise-sunset API
+once a day.**
 
 | Commit date | Release date | Version | Build |
-| --- | --- | --- | --- |
-| 2026-03-27 | 2026-03-27 | 1.0.3 | 4 |
+|-------------|--------------|---------|-------|
+| 2026-03-27  | 2026-03-27   | 1.0.3   | 4     |
 
 - Mileage summary distance corrected.
 - EV labels corrected.
@@ -244,19 +289,20 @@ This release marks the transition from a local, personal tool to a public-ready 
 **Documentation, GIT Markdown files added. Exception handled for Sunrise-Sunset API, Code Cleanup.**
 
 | Commit date | Release date | Version | Build |
-| --- | --- | --- | --- |
-| 2026-03-18 | 2026-03-18 | 1.0.2 | 3 |
+|-------------|--------------|---------|-------|
+| 2026-03-18  | 2026-03-18   | 1.0.2   | 3     |
 
 - Markdown docs added.
 - A sunrise/sunset failure is handled instead of breaking the screen.
 
 ## 1.0.1 (2)
 
-**Final Changes before Testing Release: Added Image Logo, Moved Autopay/Announcements to Home, Removed Comments, and minor fixes.**
+**Final Changes before Testing Release: Added Image Logo, Moved Autopay/Announcements to Home, Removed Comments, and
+minor fixes.**
 
 | Commit date | Release date | Version | Build |
-| --- | --- | --- | --- |
-| 2026-03-15 | 2026-03-15 | 1.0.1 | 2 |
+|-------------|--------------|---------|-------|
+| 2026-03-15  | 2026-03-15   | 1.0.1   | 2     |
 
 - App logo added.
 - AutoPay and announcements moved to Home.
@@ -265,8 +311,8 @@ This release marks the transition from a local, personal tool to a public-ready 
 ## Expense, Mileage, Shenshai (incl Muhurat) code and UI revamping plus logic fixes, NevAPI link with Feedback and Issue Logs, Announcement added.
 
 | Commit date | Release date | Version | Build |
-| --- | --- | --- | --- |
-| 2026-03-13 |  |  |  |
+|-------------|--------------|---------|-------|
+| 2026-03-13  |              |         |       |
 
 - Expense, Mileage, and Shenshai, including Muhurat, revamped.
 - NevAPI connected for feedback and issue logs.
@@ -274,11 +320,12 @@ This release marks the transition from a local, personal tool to a public-ready 
 
 ## 1.0.0 (1)
 
-**First Commit Post Release: Includes Expense Tracker, Mileage Tracker, Shenshai Fixes. New Features: Support, Error Logging, API Calling, & Setting Configuration.**
+**First Commit Post Release: Includes Expense Tracker, Mileage Tracker, Shenshai Fixes. New Features: Support, Error
+Logging, API Calling, & Setting Configuration.**
 
 | Commit date | Release date | Version | Build |
-| --- | --- | --- | --- |
-| 2026-03-05 | 2026-03-05 | 1.0.0 | 1 |
+|-------------|--------------|---------|-------|
+| 2026-03-05  | 2026-03-05   | 1.0.0   | 1     |
 
 - Expense, Mileage, and Shenshai fixes.
 - Support, error logging, API calls, and settings configuration added.
@@ -286,8 +333,8 @@ This release marks the transition from a local, personal tool to a public-ready 
 ## Added AutoPay, Shenshai, Admin and fixes.
 
 | Commit date | Release date | Version | Build |
-| --- | --- | --- | --- |
-| 2026-02-09 |  |  |  |
+|-------------|--------------|---------|-------|
+| 2026-02-09  |              |         |       |
 
 - AutoPay added.
 - Shenshai added.
@@ -296,24 +343,24 @@ This release marks the transition from a local, personal tool to a public-ready 
 ## Refactoring & Fixes.
 
 | Commit date | Release date | Version | Build |
-| --- | --- | --- | --- |
-| 2026-01-28 |  |  |  |
+|-------------|--------------|---------|-------|
+| 2026-01-28  |              |         |       |
 
 - Refactoring and fixes. No store build.
 
 ## Settings Page Added.
 
 | Commit date | Release date | Version | Build |
-| --- | --- | --- | --- |
-| 2026-01-27 |  |  |  |
+|-------------|--------------|---------|-------|
+| 2026-01-27  |              |         |       |
 
 - Settings page added.
 
 ## Google Places API and Code Refactoring wrt MileageTracker.
 
 | Commit date | Release date | Version | Build |
-| --- | --- | --- | --- |
-| 2026-01-23 |  |  |  |
+|-------------|--------------|---------|-------|
+| 2026-01-23  |              |         |       |
 
 - Google Places used for Mileage.
 - Mileage Tracker code refactored.
@@ -321,31 +368,31 @@ This release marks the transition from a local, personal tool to a public-ready 
 ## MileageTracker CRUD Done.
 
 | Commit date | Release date | Version | Build |
-| --- | --- | --- | --- |
-| 2026-01-20 |  |  |  |
+|-------------|--------------|---------|-------|
+| 2026-01-20  |              |         |       |
 
 - Mileage Tracker create, update, and delete completed.
 
 ## ExpenseTracker CRUD Done.
 
 | Commit date | Release date | Version | Build |
-| --- | --- | --- | --- |
-| 2026-01-19 |  |  |  |
+|-------------|--------------|---------|-------|
+| 2026-01-19  |              |         |       |
 
 - Expense Tracker create, update, and delete completed.
 
 ## Add project files.
 
 | Commit date | Release date | Version | Build |
-| --- | --- | --- | --- |
-| 2026-01-12 |  |  |  |
+|-------------|--------------|---------|-------|
+| 2026-01-12  |              |         |       |
 
 - Project files added.
 
 ## Add .gitattributes and .gitignore.
 
 | Commit date | Release date | Version | Build |
-| --- | --- | --- | --- |
-| 2026-01-12 |  |  |  |
+|-------------|--------------|---------|-------|
+| 2026-01-12  |              |         |       |
 
 - Git attributes and gitignore added.

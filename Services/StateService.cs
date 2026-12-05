@@ -1,4 +1,5 @@
 ﻿using NevApps.Classes;
+using System.Text.Json;
 
 namespace NevApps.Services;
 
@@ -25,12 +26,89 @@ public class StateService
     /// </summary>
     public bool DashboardReload { get; set; }
 
+    private const string ChartColorsKey = "chart-colors";
+    private const string ChartColorChoicesKey = "chart-color-choices";
+    private const string ChartSliceKeyPrefix = "chart-slice:";
+    private const int ChartSliceHashLength = 64;
+    private Dictionary<string, string>? chartColors;
+
+    public string? GetChartSliceColor(string scope, string slice)
+    {
+        var key = ChartSliceColorKey(scope, slice);
+        if (GetChartColors().TryGetValue(key, out var color))
+            return color;
+
+        color = _preferences.Get<string?>(key, null);
+        if (IsChartColor(color))
+            SetChartSliceColor(scope, slice, color);
+        return color;
+    }
+
+    internal Dictionary<string, string> ExportChartColors() => new(GetChartColors());
+
+    internal void ImportChartColors(Dictionary<string, string> colors)
+    {
+        var updated = new Dictionary<string, string>(GetChartColors());
+        foreach (var (key, color) in colors)
+            updated[key] = color;
+        SaveChartColors(updated);
+    }
+
+    internal static bool IsChartColorAssignment(string key, string? color) =>
+        key.Length == ChartSliceKeyPrefix.Length + ChartSliceHashLength &&
+        key.StartsWith(ChartSliceKeyPrefix, StringComparison.Ordinal) &&
+        key.Skip(ChartSliceKeyPrefix.Length).All(digit => Uri.IsHexDigit(digit) && !char.IsLower(digit)) &&
+        IsChartColor(color);
+
+    private static bool IsChartColor(string? color) =>
+        color is { Length: 7 } && color[0] == '#' && color.Skip(1).All(Uri.IsHexDigit);
+
+    private Dictionary<string, string> GetChartColors() =>
+        chartColors ??= JsonSerializer.Deserialize<Dictionary<string, string>>(
+            _preferences.Get(ChartColorsKey, "{}")) ?? [];
+
+    private void SaveChartColors(Dictionary<string, string> colors)
+    {
+        _preferences.Set(ChartColorsKey, JsonSerializer.Serialize(colors));
+        chartColors = colors;
+    }
+
+    public string[]? GetChartColorChoices() =>
+        _preferences.Get<string?>(ChartColorChoicesKey, null)?.Split(',', StringSplitOptions.RemoveEmptyEntries);
+
+    public void SetChartColorChoices(IEnumerable<string> colors) =>
+        _preferences.Set(ChartColorChoicesKey, string.Join(",", colors));
+
+    public void SetChartSliceColor(string scope, string slice, string? color)
+    {
+        var key = ChartSliceColorKey(scope, slice);
+        var updated = new Dictionary<string, string>(GetChartColors());
+        if (color == null)
+            updated.Remove(key);
+        else
+            updated[key] = color;
+        SaveChartColors(updated);
+        _preferences.Remove(key);
+    }
+
+    private static string ChartSliceColorKey(string scope, string slice)
+    {
+        var bytes = System.Text.Encoding.UTF8.GetBytes($"{scope}\n{slice}".ToUpperInvariant());
+        return ChartSliceKeyPrefix + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
+    }
+
     #endregion
 
     #region TRIP STATE
 
-    private const string TripFlagKey = "TripFlag";
-    private const string TripNameKey = "TripName";
+    private const string TripFlagKey = "TripFlag",
+        TripNameKey = "TripName",
+        EVPrefix = "EV_",
+        SunriseKey = "Sun_Sunrise",
+        SunsetKey = "Sun_Sunset",
+        CityKey = "Sun_City",
+        LastUpdateDateKey = "Sun_LastUpdate",
+        NavrozYearKey = "NavrozYear";
 
     public void SetTripState(bool tripFlagValue, string tripNameValue)
     {
@@ -55,8 +133,6 @@ public class StateService
     #endregion
 
     #region EV VEHICLE STATE
-
-    private const string EVPrefix = "EV_";
 
     public void SetVehicleIsEV(string vehicleName, bool isEV)
     {
@@ -99,11 +175,6 @@ public class StateService
 
     #region SUNRISE SUNSET STATE
 
-    private const string SunriseKey = "Sun_Sunrise";
-    private const string SunsetKey = "Sun_Sunset";
-    private const string CityKey = "Sun_City";
-    private const string LastUpdateDateKey = "Sun_LastUpdate";
-
     public void SetSunData(string sunrise, string sunset, string city)
     {
         _preferences.Set(SunriseKey, sunrise);
@@ -129,18 +200,20 @@ public class StateService
 
     #region APPEARANCE
 
-    public event Action? ThemeChanged;
-
+    public event Action? ThemeChanged,
     /// <summary>
     ///     Fired when a support reply is saved or marked read, so the settings badge can refresh.
     /// </summary>
-    public event Action? SupportNoticesChanged;
+        SupportNoticesChanged,
+        AdminSupportChanged;
 
-    public void NotifySupportNoticesChanged() => SupportNoticesChanged?.Invoke();
+    public void NotifySupportNoticesChanged()
+    {
+        SupportNoticesChanged?.Invoke();
+    }
 
     private bool _adminSupportHasEntries;
     public bool HasAdminSupportEntries => _adminSupportHasEntries;
-    public event Action? AdminSupportChanged;
 
     public void SetAdminSupportHasEntries(bool hasEntries)
     {
@@ -210,8 +283,6 @@ public class StateService
     #endregion
 
     #region NAVROZ GREETING
-
-    private const string NavrozYearKey = "NavrozYear";
 
     public bool IsNavroz(int currentYear, int currentMonth, int currentDay)
     {

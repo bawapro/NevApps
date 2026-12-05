@@ -23,10 +23,13 @@ window.sectionSwipe = (function () {
             startY: 0,
             tracking: false,
             lock: null,
-            swiped: false
+            swiped: false,
+            scroller: null,
+            startScrollLeft: 0
         };
 
         const onStart = function (e) {
+            state.swiped = false;
             if (e.touches.length !== 1 || ignore(e.target)) {
                 state.tracking = false;
                 return;
@@ -36,7 +39,9 @@ window.sectionSwipe = (function () {
             state.startY = t.clientY;
             state.tracking = true;
             state.lock = null;
-            state.swiped = false;
+            const scroller = e.target.closest?.("[data-chart-scroll]");
+            state.scroller = hasHorizontalOverflow(scroller) ? scroller : null;
+            state.startScrollLeft = state.scroller?.scrollLeft ?? 0;
         };
 
         const onMove = function (e) {
@@ -49,7 +54,11 @@ window.sectionSwipe = (function () {
                 // Prefer vertical when close so scrolling is not stolen.
                 state.lock = Math.abs(dx) > Math.abs(dy) * 1.15 ? "h" : "v";
             }
-            if (state.lock === "h" && e.cancelable) e.preventDefault();
+            if (state.lock === "h") {
+                if (e.cancelable) e.preventDefault();
+                if (state.scroller)
+                    state.scroller.scrollLeft = clampChartScroll(state.scroller, state.startScrollLeft - dx);
+            }
         };
 
         const onEnd = function (e) {
@@ -58,6 +67,10 @@ window.sectionSwipe = (function () {
             state.tracking = false;
             state.lock = null;
             if (!wasH) return;
+            if (state.scroller) {
+                state.swiped = true;
+                return;
+            }
             const t = e.changedTouches && e.changedTouches[0];
             if (!t) return;
             const dx = t.clientX - state.startX;
@@ -93,5 +106,27 @@ window.sectionSwipe = (function () {
         delete el[key];
     }
 
-    return {attach: attach, detach: detach};
+    function hasHorizontalOverflow(scroller) {
+        return !!scroller && scroller.scrollWidth > scroller.clientWidth;
+    }
+
+    function scrollChart(scroller, direction) {
+        if (!scroller) return;
+        const target = clampChartScroll(scroller, scroller.scrollLeft + direction * scroller.clientWidth);
+        scroller.scrollTo({left: target, behavior: "smooth"});
+    }
+
+    function clampChartScroll(scroller, position) {
+        return Math.max(0, Math.min(position, scroller.scrollWidth - scroller.clientWidth));
+    }
+
+    function chartScrollEdges(scroller) {
+        if (!hasHorizontalOverflow(scroller)) return 0;
+        // Scroll positions can be fractional even when the content widths are integers.
+        const left = scroller.scrollLeft > 0.5 ? 1 : 0;
+        const right = scroller.scrollWidth - scroller.clientWidth - scroller.scrollLeft > 0.5 ? 2 : 0;
+        return left | right;
+    }
+
+    return {attach, detach, chartScrollEdges, scrollChart};
 })();

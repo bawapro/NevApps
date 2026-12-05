@@ -1,0 +1,58 @@
+<MudDialog>
+    <DialogContent>
+        @if (path.Count > 1)
+        {
+            <MudButton StartIcon="@Icons.Material.Filled.ArrowBack"
+                       OnClick="Back">
+                @path[^2].Label
+            </MudButton>
+        }
+        @if (path.Count <= breakdowns.Count)
+        {
+            <MudText Typo="Typo.subtitle2"
+                     Align="Align.Center">@Current.Label · @Options.Measure by @CurrentBreakdown.Field</MudText>
+            <ChartPlot Groups="@groups"
+                       Type="@CurrentType"
+                       ColorScope="@CurrentColorScope"
+                       GroupField="@CurrentBreakdown.Field"
+                       Measure="@Options.Measure"
+                       Unit="@Unit"
+                       DistanceUnit="@DistanceUnit"
+                       OnSelect="Select"/>
+        }
+        else
+        {
+            <MudText Typo="Typo.subtitle2"
+                     Class="mb-2">@Current.Label · @Current.Total.ToString("N2") @Unit</MudText>
+            <MudSimpleTable Dense="true"
+                            Elevation="0">
+                <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Entry</th>
+                    <th class="text-end">@Options.Measure</th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var entry in Current.Entries)
+                {
+                    <tr>
+                        <td>@entry.Date.ToString("MMM d, yyyy")</td>
+                        <td>@entry.Description</td>
+                        <td class="text-end">
+                            @entry.Values.GetValueOrDefault(Options.Measure).ToString("N2") @Unit
+                            @if (DashboardCharts.IsEfficiency(Options.Measure))
+                            {
+                                <div>@entry.Values[DashboardCharts.FillDistance].ToString("N0") @DistanceUnit</div>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </MudSimpleTable>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Close()">Close</MudButton>
+    </DialogActions>
+</MudDialog>

@@ -1,0 +1,135 @@
+<div>
+    <TrackerCharts Tracker="@DashboardCharts.Activity"
+                   Entries="@chartEntries"
+                   DistanceUnit="@(isImperial ? "mi" : "km")"
+                   ShowPeriodSelector="true">
+        <HeaderWithPeriodPicker Context="header">
+            <MudStack Row="true"
+                      AlignItems="AlignItems.Center"
+                      Spacing="1"
+                      Class="chart-summary-title">
+                <MudText Typo="Typo.subtitle1"
+                         Class="page-note">Steps Summary
+                </MudText>
+                @header.ChartToggle
+            </MudStack>
+            @if (header.PeriodPicker != null)
+            {
+                <div class="chart-summary-period">@header.PeriodPicker</div>
+            }
+        </HeaderWithPeriodPicker>
+    </TrackerCharts>
+
+    @if (weeks.Count == 0)
+    {
+        <MudStack AlignItems="AlignItems.Center"
+                  Class="pa-8">
+            <MudIcon Icon="@Icons.Material.Filled.DirectionsWalk"
+                     Size="Size.Large"
+                     Class="muted-20"/>
+            <MudText Typo="Typo.body2"
+                     Align="Align.Center"
+                     Class="muted-60">
+                Saved sessions will show here by week.
+            </MudText>
+        </MudStack>
+    }
+    else
+    {
+        @foreach (var week in weeks)
+        {
+            <MudPaper Elevation="0"
+                      Outlined="true"
+                      Class="mb-2 rounded-lg week-card"
+                      @onclick="@(() => Toggle(week))">
+                <MudStack Spacing="0"
+                          Class="pa-3">
+                    <MudStack Row="true"
+                              Justify="Justify.SpaceBetween"
+                              AlignItems="AlignItems.Center">
+                        <MudText Typo="Typo.body1"
+                                 Class="weight-500">@week.Range</MudText>
+                        @if (week.HasDistance)
+                        {
+                            <MudText Typo="Typo.body1"
+                                     Color="@(week.Days.All(IsBikeOnly) ? Color.Info : week.Days.All(day => day.IsRunOnly) ? Color.Secondary : Color.Success)"
+                                     Class="weight-700">
+                                @week.Distance @DistanceUnit
+                            </MudText>
+                        }
+                    </MudStack>
+                    @if (week.Steps > 0 || week.HasBike || week.HasRun)
+                    {
+                        <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="1" AlignItems="AlignItems.Center" Class="mt-1">
+                            @if (week.Steps > 0)
+                            {
+                                <MudText Typo="Typo.caption" Color="@(week.Days.All(day => day.IsRunOnly) ? Color.Secondary : Color.Default)">
+                                    @WeekCaption(week)
+                                </MudText>
+                            }
+                            @if (week.HasRun)
+                            {
+                                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="weight-600">Run @week.Run @DistanceUnit</MudText>
+                            }
+                            @if (week.Steps > 0 && week.HasBike)
+                            {
+                                <MudText Typo="Typo.caption" Class="muted-75">·</MudText>
+                            }
+                            @if (week.HasBike)
+                            {
+                                <MudText Typo="Typo.caption" Color="Color.Info" Class="weight-600">Bike @week.Bike @DistanceUnit</MudText>
+                            }
+                        </MudStack>
+                    }
+                    <MudStack Row="true"
+                              AlignItems="AlignItems.Center"
+                              Class="mt-1 muted-50">
+                        <MudText Typo="Typo.caption"
+                                 Class="mr-1">Tap for details
+                        </MudText>
+                        <MudIcon Icon="@(IsOpen(week) ? Icons.Material.Filled.KeyboardArrowUp : Icons.Material.Filled.KeyboardArrowDown)"
+                                 Size="Size.Small"/>
+                    </MudStack>
+                </MudStack>
+            </MudPaper>
+
+            @if (IsOpen(week))
+            {
+                <MudCard Elevation="0"
+                         Class="py-2 pr-3 pl-2 mb-3 week-detail">
+                    @foreach (var day in week.Days)
+                    {
+                        <MudStack Row="true"
+                                  Justify="Justify.SpaceBetween"
+                                  AlignItems="AlignItems.Start"
+                                  Class="py-1">
+                            <MudText Typo="Typo.body2">@day.Label</MudText>
+                            <MudStack Spacing="0"
+                                      AlignItems="AlignItems.End">
+                                @if (day.HasDistance)
+                                {
+                                    <MudText Typo="Typo.body2"
+                                             Color="@(IsBikeOnly(day) ? Color.Info : day.IsRunOnly ? Color.Secondary : Color.Default)"
+                                             Class="weight-600">@day.Distance @DistanceUnit</MudText>
+                                }
+                                @if (day.Steps > 0)
+                                {
+                                    <MudText Typo="Typo.caption" Color="@(day.IsRunOnly ? Color.Secondary : Color.Default)">@day.Steps.ToString("N0") steps</MudText>
+                                }
+                                @if (day.HasRun)
+                                {
+                                    <MudText Typo="Typo.caption" Color="Color.Secondary" Class="weight-600">Run @day.Run @DistanceUnit</MudText>
+                                }
+                                @if (day.HasBike)
+                                {
+                                    <MudText Typo="Typo.caption" Color="Color.Info" Class="weight-600">Bike @day.Bike @DistanceUnit</MudText>
+                                }
+                            </MudStack>
+                        </MudStack>
+                    }
+                </MudCard>
+            }
+        }
+    }
+
+</div>

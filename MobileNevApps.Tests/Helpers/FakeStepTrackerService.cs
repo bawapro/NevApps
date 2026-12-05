@@ -1,6 +1,6 @@
 using NevApps.Interfaces;
 
-namespace MobileNevApps.Tests.Helpers;
+namespace NevApps.Tests.Helpers;
 
 internal sealed class FakeStepTrackerService : IStepTrackerService
 {

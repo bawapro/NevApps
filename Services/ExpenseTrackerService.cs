@@ -160,8 +160,17 @@ internal class ExpenseTrackerService
     }
 
     /// <summary>
-    ///     Links an expense record to a specific vehicle trip.
+    ///     Retrieves the expenses linked to the specified mileage trips.
     /// </summary>
+    public async Task<List<ExpenseTracker>> GetFuelExpensesByTripIdsAsync(IReadOnlyCollection<int> tripIds)
+    {
+        using var db = await _db.CreateDbContextAsync();
+        return await db.ExpenseTrackers.AsNoTracking()
+            .Where(expense => expense.TripId.HasValue && tripIds.Contains(expense.TripId.Value))
+            .OrderBy(expense => expense.Id)
+            .ToListAsync();
+    }
+
     public async Task<ExpenseTracker?> GetExpenseObjByTripIdAsync(int tripId)
     {
         try
@@ -411,30 +420,39 @@ internal class ExpenseTrackerService
         try
         {
             using var db = await _db.CreateDbContextAsync();
-            var autoPayments = await db.ExpenseTrackers
+            var autoPayments = db.ExpenseTrackers
                 .AsNoTracking()
-                .Where(e => e.AutoPay != null && e.AutoPayDate != null)
-                .OrderBy(e => e.AutoPayDate)
-                .ToListAsync();
+                .Where(e => e.AutoPay != null && e.AutoPayDate != null);
 
             if (isUpdate)
             {
                 var today = DateOnly.FromDateTime(DateTime.Today);
-                var start = new DateOnly(today.Year, today.Month, 1);
-                var end = start.AddMonths(1).AddDays(-1);
-                var currentMonthPayments = autoPayments.Where(e =>
-                    (e.AutoPay.HasValue && e.AutoPay == 1 && e.AutoPayDate >= start && e.AutoPayDate <= end) ||
-                    e.AutoPayDate <= today).ToList();
-                return currentMonthPayments;
+                autoPayments = autoPayments.Where(e => e.AutoPay == 1 && e.AutoPayDate <= today);
             }
 
-            return autoPayments;
+            return await autoPayments.OrderBy(e => e.AutoPayDate).ToListAsync();
         }
         catch (Exception ex)
         {
             _loggerService.Log("Error in GetAutoPayments", ex);
             throw;
         }
+    }
+
+    /// <summary>
+    ///     Finds an AutoPay entry and earlier expense records with the same payment details.
+    /// </summary>
+    public async Task<List<ExpenseTracker>> GetAutoPayHistoryAsync(ExpenseTracker payment)
+    {
+        using var db = await _db.CreateDbContextAsync();
+        return await db.ExpenseTrackers.AsNoTracking()
+            .Where(entry => entry.Id == payment.Id ||
+                            (entry.AutoPay == null && entry.Date <= payment.Date &&
+                             entry.Category == payment.Category && entry.Type == payment.Type &&
+                             entry.Place == payment.Place && entry.Detail == payment.Detail))
+            .OrderByDescending(entry => entry.Date)
+            .ThenByDescending(entry => entry.Id)
+            .ToListAsync();
     }
 
     /// <summary>
@@ -446,7 +464,10 @@ internal class ExpenseTrackerService
         {
             using var db = await _db.CreateDbContextAsync();
             db.ExpenseTrackers.Update(autoPayment);
-            return await db.SaveChangesAsync();
+            var n = await db.SaveChangesAsync();
+            if (n > 0)
+                MarkDashboardDirty();
+            return n;
         }
         catch (Exception ex)
         {

@@ -1,0 +1,7 @@
+::deep .field-label {
+    font-weight: bold;
+}
+
+::deep .field-note {
+    font-style: italic;
+}

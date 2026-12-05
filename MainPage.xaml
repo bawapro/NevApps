@@ -7,12 +7,43 @@
              SafeAreaEdges="All"
              BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#121212}">
 
-    <BlazorWebView x:Name="blazorWebView"
-                   HostPage="wwwroot/index.html"
-                   BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#121212}">
-        <BlazorWebView.RootComponents>
-            <RootComponent Selector="#app" ComponentType="{x:Type components:Routes}" />
-        </BlazorWebView.RootComponents>
-    </BlazorWebView>
+    <Grid x:Name="pageRoot">
+
+
+        <Grid x:Name="startupOverlay" InputTransparent="False">
+            <GraphicsView x:Name="startupBackground"/>
+            <VerticalStackLayout Spacing="18"
+                                 HorizontalOptions="Center"
+                                 VerticalOptions="Center">
+                <Grid WidthRequest="112" HeightRequest="112">
+                    <GraphicsView x:Name="startupRing"/>
+                    <Border x:Name="startupLogo"
+                            WidthRequest="72" HeightRequest="72"
+                            HorizontalOptions="Center" VerticalOptions="Center"
+                            StrokeThickness="0">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="18"/>
+                        </Border.StrokeShape>
+                        <Image Source="logo.png" Aspect="AspectFit"/>
+                    </Border>
+                </Grid>
+                <Label Text="NevApps" FontSize="21.6" FontAttributes="Bold"
+                       CharacterSpacing="0.4" Margin="0,4,0,0"
+                       HorizontalOptions="Center" FontAutoScalingEnabled="False"
+                       TextColor="{AppThemeBinding Light=#2A2440, Dark=#F3F0FF}"/>
+                <HorizontalStackLayout Spacing="0" HorizontalOptions="Center">
+                    <Label Text="Initializing components" FontSize="15.2"
+                           FontAutoScalingEnabled="False" CharacterSpacing="0.2"
+                           TextColor="{AppThemeBinding Light=#6B657A, Dark=#BDB7CC}"/>
+                    <Label x:Name="startupDot1" Text="." FontSize="15.2" FontAutoScalingEnabled="False"
+                           TextColor="{AppThemeBinding Light=#6B657A, Dark=#BDB7CC}"/>
+                    <Label x:Name="startupDot2" Text="." FontSize="15.2" FontAutoScalingEnabled="False"
+                           TextColor="{AppThemeBinding Light=#6B657A, Dark=#BDB7CC}"/>
+                    <Label x:Name="startupDot3" Text="." FontSize="15.2" FontAutoScalingEnabled="False"
+                           TextColor="{AppThemeBinding Light=#6B657A, Dark=#BDB7CC}"/>
+                </HorizontalStackLayout>
+            </VerticalStackLayout>
+        </Grid>
+    </Grid>
 
 </ContentPage>

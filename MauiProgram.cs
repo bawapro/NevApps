@@ -1,13 +1,8 @@
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NevApps.Classes;
-using NevApps.Interfaces;
 using NevApps.Services;
 using MudBlazor;
 using MudBlazor.Services;
-using NevDBClass.Data;
-using Plugin.Maui.OCR;
 
 namespace NevApps;
 
@@ -15,10 +10,15 @@ public static class MauiProgram
 {
     public static MauiApp CreateMauiApp()
     {
+        StartupTimer.Mark("Starting CreateMauiApp");
         var builder = MauiApp.CreateBuilder();
         builder
             .UseMauiApp<App>()
             .ConfigureFonts(fonts => { fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular"); });
+        // Overlap SQLite model compilation and migration with the rest of host setup.
+        var dbPath = Path.Combine(FileSystem.AppDataDirectory, Constants.DbName);
+        StartupService.BeginDatabaseWarmup(dbPath);
+
         builder.Services.AddHttpClient();
         builder.Services.AddMauiBlazorWebView();
         builder.Services.AddMudServices(config =>
@@ -29,31 +29,16 @@ public static class MauiProgram
             config.SnackbarConfiguration.NewestOnTop = true;
         });
 
-        var dbPath = Path.Combine(FileSystem.AppDataDirectory, Constants.DbName);
-        builder.Services.AddDbContextFactory<SqLiteDbContext>(options => options.UseSqlite($"Filename={dbPath}",
-            sqliteOptions => sqliteOptions.MigrationsAssembly("NevDBClass"))
-        );
-
-        builder.Services.AddSingleton<LoggerService>();
-        builder.Services.AddScoped<ExpenseTrackerService>();
-        builder.Services.AddScoped<MileageTrackerService>();
-        builder.Services.AddScoped<SettingsService>();
-        builder.Services.AddSingleton<StateService>();
-        builder.Services.AddSingleton<ReminderService>();
-        builder.Services.AddSingleton<BackupRestoreService>();
-        builder.Services.AddScoped<NevAPIService>();
-        builder.Services.AddSingleton(OcrPlugin.Default);
-        builder.Services.AddSingleton<ReceiptService>();
+        StartupService.Configure(builder.Services, dbPath);
 
 #if ANDROID
-            builder.Services.AddSingleton<IStepTrackerService, NevApps.StepTrackerService>();
+            builder.Services.AddSingleton<StepTrackerHelper.IStepTrackerService, StepTrackerService>();
 #elif IOS
-            builder.Services.AddSingleton<IStepTrackerService, NevApps.Platforms.iOS.StepTrackerService>();
+            builder.Services.AddSingleton<StepTrackerHelper.IStepTrackerService, Platforms.iOS.StepTrackerService>();
 #endif
 #if DEBUG
-            builder.Services.AddSingleton<IReceiptScanService, ReceiptScanService>();
-            builder.Services.AddBlazorWebViewDeveloperTools();
-            builder.Logging.AddDebug();
+        builder.Services.AddBlazorWebViewDeveloperTools();
+        builder.Logging.AddDebug();
 #endif
 
         var app = builder.Build();
@@ -84,22 +69,28 @@ public static class MauiProgram
         };
 #endif
 
+        _ = StartupService.WhenDatabaseReady().ContinueWith(task =>
+        {
+            var error = task.Exception?.GetBaseException() ?? StartupService.WarmupError;
+            if (error != null)
+                logger.Log("DB Migration Error", error);
+        }, TaskScheduler.Default);
 
-        using var scope = app.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<SqLiteDbContext>();
-        try
-        {
-            db.Database.Migrate(); // Applies all pending migrations automatically
-        }
-            catch (Microsoft.Data.Sqlite.SqliteException ex) when (ex.SqliteErrorCode == 1) // general SQLite error
-        {
-            logger.Log("DB Migration Error", ex);
-        }
-        catch (Exception ex)
-        {
-            logger.Log("Unexpected migration error", ex);
-        }
-
+        StartupTimer.Mark("Leaving CreateMauiApp");
         return app;
+    }
+}
+
+public static class StartupTimer
+{
+    public static readonly System.Diagnostics.Stopwatch Sw = System.Diagnostics.Stopwatch.StartNew();
+
+    public static void Mark(string what)
+    {
+        var line = $"{Sw.ElapsedMilliseconds,6} ms  {what}  (thread {Environment.CurrentManagedThreadId})";
+        System.Diagnostics.Debug.WriteLine($"[STARTUP] {line}");
+#if ANDROID
+    Android.Util.Log.Info("STARTUP", line);
+#endif
     }
 }

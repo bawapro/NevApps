@@ -8,7 +8,7 @@ using MudBlazor.Services;
 using NevDBClass.Data;
 using Plugin.Maui.OCR;
 
-namespace MobileNevApps.Tests.Helpers;
+namespace NevApps.Tests.Helpers;
 
 /// <summary>
 /// Shared bUnit host that wires the same services the MAUI pages inject via _Imports.razor.

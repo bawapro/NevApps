@@ -1,0 +1,62 @@
+::deep .page-note {
+    font-style: italic;
+    opacity: 0.85;
+}
+
+::deep .weight-500 {
+    font-weight: 500;
+}
+
+::deep .weight-600 {
+    font-weight: 600;
+}
+
+::deep .weight-700 {
+    font-weight: 700;
+}
+
+::deep .weight-bold {
+    font-weight: bold;
+}
+
+::deep .muted-80 {
+    opacity: 0.8;
+}
+
+::deep .muted-75 {
+    opacity: 0.75;
+}
+
+::deep .muted-70 {
+    opacity: 0.7;
+}
+
+::deep .muted-60 {
+    opacity: 0.6;
+}
+
+::deep .muted-50 {
+    opacity: 0.5;
+}
+
+::deep .muted-30 {
+    opacity: 0.3;
+}
+
+::deep .muted-20 {
+    opacity: 0.2;
+}
+
+::deep .muted-85 {
+    opacity: 0.85;
+}
+
+::deep .week-card {
+    cursor: pointer;
+}
+
+::deep .week-detail {
+    background-color: var(--mud-palette-background-grey);
+    border-left: 6px solid var(--mud-palette-primary);
+    border-radius: 0 8px 8px 0;
+}

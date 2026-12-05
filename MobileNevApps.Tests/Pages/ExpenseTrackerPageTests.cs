@@ -1,10 +1,10 @@
 using Bunit;
-using MobileNevApps.Tests.Helpers;
+using NevApps.Tests.Helpers;
 using ExpenseAdd = NevApps.Components.Pages.ExpenseTracker.Add;
 using ExpenseEdit = NevApps.Components.Pages.ExpenseTracker.Edit;
 using ExpenseView = NevApps.Components.Pages.ExpenseTracker.View;
 
-namespace MobileNevApps.Tests.Pages;
+namespace NevApps.Tests.Pages;
 
 public class ExpenseTrackerPageTests : BunitPageContext
 {

@@ -1,0 +1,212 @@
+.chart-heading-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: stretch;
+    gap: 0.25rem;
+}
+
+.chart-heading-title {
+    text-align: end;
+}
+
+.chart-groups {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    justify-content: center;
+    text-align: center;
+    gap: 0.25rem 0.5rem;
+    max-height: 19rem;
+    overflow-y: auto;
+    margin-block: 0.4rem;
+}
+
+.chart-group {
+    max-width: 100%;
+    min-width: 0;
+    appearance: none;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    padding: 0.4rem 0.2rem;
+    text-align: center;
+    font: inherit;
+}
+
+button.chart-group:hover {
+    background: var(--mud-palette-action-default-hover);
+}
+
+.chart-group-empty {
+    cursor: default;
+    color: var(--mud-palette-text-secondary);
+}
+
+.group-heading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.1rem;
+}
+
+.group-label {
+    overflow-wrap: anywhere;
+}
+
+.group-amount {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.85rem;
+}
+
+.horizontal-bars {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.55rem;
+}
+
+.horizontal-bars .chart-group {
+    display: block;
+    width: 100%;
+}
+
+.horizontal-bars .group-heading {
+    width: 100%;
+    gap: 0.35rem;
+}
+
+.horizontal-track {
+    display: block;
+    width: 100%;
+    height: 24px;
+    position: relative;
+    overflow: hidden;
+    border-radius: 5px;
+}
+
+.horizontal-track svg {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.horizontal-value {
+    position: absolute;
+    inset-block: 0;
+    display: grid;
+    place-items: center;
+    color: white;
+    text-shadow: 0 1px 2px #000;
+    white-space: nowrap;
+    font-size: 0.8rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.horizontal-value-track {
+    inset-inline: 0;
+    color: var(--mud-palette-text-primary, #202124);
+    text-shadow: 0 0 2px var(--mud-palette-surface, #fff);
+}
+
+.bar-chart-scroll {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+}
+
+.bar-chart {
+    display: block;
+    margin: 0.5rem auto;
+}
+
+.chart-axis {
+    stroke: var(--mud-palette-divider, #a2a9b6);
+}
+
+.chart-zero-marker {
+    stroke: var(--mud-palette-text-secondary, #4b5563);
+}
+
+.bar-period-labels {
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+.bar-value-label {
+    color: var(--mud-palette-text-primary);
+    font-size: 0.6875rem;
+    line-height: 14px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.bar-value-label div {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+    padding-inline-start: 2px;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+}
+
+.bar-target, .point-hit, .slice {
+    cursor: pointer;
+}
+
+.line-chart, .doughnut-chart {
+    display: block;
+    max-width: 100%;
+    margin: 0.5rem auto;
+}
+
+.slice {
+    pointer-events: stroke;
+}
+
+.slice-key {
+    display: inline-block;
+    width: 0.65rem;
+    height: 0.65rem;
+    border-radius: 50%;
+    margin-right: 0.25rem;
+}
+
+.chart-color-picker {
+    touch-action: none;
+}
+
+.slice-color-swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.5rem 0.25rem;
+}
+
+.slice-color-swatch {
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    background: var(--slice-color);
+    color: white;
+    font-size: 1.25rem;
+    text-shadow: 0 1px 3px #000;
+    cursor: pointer;
+}
+
+.slice-color-swatch[aria-pressed="true"],
+.slice-color-swatch:focus-visible {
+    outline: 2px solid var(--mud-palette-text-primary);
+    outline-offset: 2px;
+}

@@ -11,7 +11,7 @@ iteration utilized FluentUI, this 2.0 release represents a total overhaul of the
 battle-tested tool and make it available to the public with an intuitive, user-friendly interface that handles complex
 data management with ease.
 
-The current store release is **3.0 (30)**. The history is in [RELEASES.md](RELEASES.md).
+The current store release is **3.5 (35)**. The history is in [RELEASES.md](RELEASES.md).
 
 ## ✨ Key Features
 
@@ -24,12 +24,17 @@ The current store release is **3.0 (30)**. The history is in [RELEASES.md](RELEA
   moon phases, and **Muharat** calculations based on your specific city. **Reminders** track birthdays, anniversaries,
   consecrations, and Baj by Roj and Mah. The dashboard shows the upcoming weekday, and the list runs forward from
   today. The saved date stays beside the type.
-* **Steps Tracker:** Optional daily step logging, shown in the same swipe bar as the other sections.
+* **Steps Tracker:** Optional walks, runs, and cycling, shown in the same swipe bar as the other sections. A saved
+  session stores the start and end, steps, distance, mode, and route. The dashboard summarizes saved sessions by week.
 * **Smart Dashboard:** A centralized "Command Center" providing an immediate overview of current expenses, pending
-  auto-payments, mileage statistics, and upcoming reminders. Announcements from NevAPI show on Home.
+  auto-payments, mileage statistics, upcoming reminders, and saved step sessions. Announcements from NevAPI show on Home.
+* **Dashboard charts:** Optional charts for expenses, income, mileage, and activity. Explore records by month, year, or across
+  all years, configure breakdowns, or combine selected field values in a custom chart. Mileage can compare vehicles side by
+  side with grouped bars. Enable charts and transfer chart setups from **Settings → Charts**.
+* **AutoPay charts:** Open a payment's chart from **All Configured Auto-Payments** to see monthly totals for a selected year or annual totals when the payment spans multiple years.
 * **Receipt scan:** A photographed receipt can fill in an expense or a mileage fill.
 * **User Empowerment & Support:**
-    * **Customization:** Feature toggles, theme (including dark mode), and a mileage unit choice.
+    * **Customization:** Feature toggles and theme (including dark mode).
     * **Navigation:** Swipe between sections and pull to refresh.
     * **Data Integrity:** Built-in database backup and restore functionality.
     * **Developer Sync:** Feedback and issue logs stay on the phone that sent them. An admin reply opens under
@@ -50,7 +55,7 @@ The app currently supports specialized logic for:
 * **Currency** follows the country saved in Settings, including the currency icon and code. Extra currencies saved in
   Settings can be used on an expense.
 * **Metric/Imperial** Kilometers and litres (L/100km), or miles and MPG. Choosing the United States turns imperial
-  on; another country turns it off. The mileage unit toggle can override that until the country changes again.
+  on; another country turns it off.
 
 ## 🏗️ Project Architecture
 
@@ -60,7 +65,7 @@ NevApps 2.0 follows a decoupled architecture to ensure the data logic remains in
 
 A dedicated Class Library project that handles all data persistence and business entities.
 
-* **Models:** Core Entity Framework entities (ExpenseTracker, MileageTracker, Reminder, Settings).
+* **Models:** Core Entity Framework entities (ExpenseTracker, MileageTracker, Reminder, Settings, StepsTracker).
 * **Data:** The `SqLiteDbContext` and migration history. This allows the database logic to be reused or unit-tested
   outside of the MAUI environment.
 
@@ -79,8 +84,8 @@ The primary .NET MAUI Blazor Hybrid project.
 
 The app features a custom **Regional Intelligence** system. Based on the user's selected country in `SettingsService`:
 
-* **Distance:** Kilometers or miles. The country sets the default, and the mileage unit toggle can override it until
-  the country changes again.
+* **Distance:** Kilometers or miles, from the country saved in Settings. United States is miles. Any other country is
+  kilometres.
 * **Fuel Economy:** Calculates **L/100km** (Metric) or **MPG** (Imperial).
 * **Currency:** Switches the currency icon (for example Euro, dollar, or pound) from the country saved in Settings.
   Extra currencies saved in Settings can be used on an expense.
@@ -88,6 +93,7 @@ The app features a custom **Regional Intelligence** system. Based on the user's 
 ## Documentation
 
 * [Architecture](ARCHITECTURE.md)
+* [Feature flows](FLOWS.md)
 * [Framework reference](REFERENCE.md) for the .NET classes, properties, and methods used in the solution
 * [Data specs](DATA-SPECS.md) for the Settings table and State preferences
 * [iPhone debug and release](IOS.md)

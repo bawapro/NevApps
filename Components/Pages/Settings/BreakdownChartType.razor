@@ -1,0 +1,39 @@
+<MudStack Row="true"
+          Wrap="Wrap.Wrap"
+          Spacing="1">
+    @for (var i = 0; i < parentFields.Length; i++)
+    {
+        var index = i;
+        var choices = Choices(index);
+        if (index > 0 && string.IsNullOrEmpty(values[index - 1]))
+            break;
+
+        <MudSelect T="string"
+                   Label="@parentFields[index]"
+                   Value="@values[index]"
+                   Disabled="@Disabled"
+                   ValueChanged="value => SelectValue(index, value)"
+                   Margin="Margin.Dense">
+            <MudSelectItem Value="@string.Empty">@(index == 0 ? "All values (default)" : "Select a value")</MudSelectItem>
+            @foreach (var choice in choices)
+            {
+                <MudSelectItem Value="@choice">@DisplayValue(parentFields[index], choice)</MudSelectItem>
+            }
+        </MudSelect>
+    }
+    <MudSelect T="string"
+               Label="Chart type"
+               Value="@SelectedType"
+               Margin="Margin.Dense"
+               Disabled="@(Disabled || PartialSelection)"
+               ValueChanged="SetType">
+        @if (HasBranch)
+        {
+            <MudSelectItem Value="@string.Empty">Default (@TypeLabel(Options.BreakdownType(Level)))</MudSelectItem>
+        }
+        @foreach (var type in Enum.GetValues<DashboardChartType>().Where(type => type != DashboardChartType.GroupedBar))
+        {
+            <MudSelectItem Value="@type.ToString()">@TypeLabel(type)</MudSelectItem>
+        }
+    </MudSelect>
+</MudStack>

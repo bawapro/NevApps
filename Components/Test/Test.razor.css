@@ -1,0 +1,9 @@
+::deep .scan-image {
+    max-width: 100%;
+}
+
+::deep .scan-text {
+    max-height: 280px;
+    overflow: auto;
+    white-space: pre-wrap;
+}

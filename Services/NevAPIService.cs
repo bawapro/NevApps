@@ -147,6 +147,14 @@ public class NevAPIService
     }
 
     /// <summary>
+    ///     Retrieves the shared observances for viewing without saving personal reminders.
+    /// </summary>
+    public Task<List<Dictionary<string, JsonElement>>> GetRemindersAsync()
+    {
+        return GetAsync<List<Dictionary<string, JsonElement>>>("/api/support/reminders");
+    }
+
+    /// <summary>
     ///     Uploads a receipt image file directly to the backend Minimal API for secure cloud OCR parsing.
     /// </summary>
     /// <param name="photo">The FileResult object captured from the device camera.</param>

@@ -2,11 +2,7 @@
 
 public class ShenshahiCalendar
 {
-    private readonly List<string> Days;
-    private readonly List<string> Mah;
-    private readonly List<string> Months;
-    private readonly List<string> Roj;
-    private DateTime[] arrDate;
+    private readonly List<string> Days, Mah, Months, Roj;
     private DateTime currDate;
 
     public ShenshahiCalendar()
@@ -15,7 +11,6 @@ public class ShenshahiCalendar
         Mah = new List<string>();
         Months = new List<string>();
         Days = new List<string>();
-        arrDate = new DateTime[12];
         SetMah();
         SetRoj();
         SetMonth();
@@ -129,8 +124,7 @@ public class ShenshahiCalendar
         if (yearDay < 0) yearDay += 365;
 
         // 2. Mah (0-11) and Roj index
-        int mahIndex;
-        int rojIndex;
+        int mahIndex, rojIndex;
         var isGatha = false;
 
         if (yearDay < 360)

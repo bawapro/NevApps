@@ -1,0 +1,418 @@
+@if (HeaderContent != null || ColorGroups.Any() || ChartActions != null)
+{
+    <div class="@(HeaderContent == null ? "d-flex" : "chart-heading-row")">
+        <MudStack Row="true"
+                  AlignItems="AlignItems.Center"
+                  Spacing="0">
+            @if (ColorGroups.Any())
+            {
+                <MudIconButton Icon="@Icons.Material.Filled.Palette"
+                               Size="Size.Small"
+                               Color="@(editingColors ? Color.Primary : Color.Default)"
+                               OnClick="ToggleColorEditor"
+                               aria-label="Edit chart colors"
+                               aria-expanded="@(editingColors ? "true" : "false")"/>
+            }
+            @ChartActions
+        </MudStack>
+        @if (HeaderContent != null)
+        {
+            <div>@HeaderCenter</div>
+            <div class="chart-heading-title">@HeaderContent</div>
+        }
+    </div>
+}
+
+@BeforePlot
+
+@if (Groups.Count == 0)
+{
+    @if (ShowEmptyMessage && MissingLabels.Count == 0)
+    {
+        <MudText Typo="Typo.body2"
+                 Class="my-3">No entries to chart.
+        </MudText>
+    }
+}
+else
+{
+    @if (ColorGroups.Any())
+    {
+        @if (editingColors)
+        {
+            <MudStack Row="true"
+                      AlignItems="AlignItems.Center"
+                      Spacing="1">
+                @if (!IsTrend)
+                {
+                    <MudSelect T="string"
+                               Label="@(useUsSpelling ? "Change Color For" : "Change Colour For")"
+                               @bind-Value="selectedColorGroup"
+                               Margin="Margin.Dense">
+                        @foreach (var group in ColorGroups)
+                        {
+                            <MudSelectItem Value="@ColorKey(group)">@group.Label</MudSelectItem>
+                        }
+                    </MudSelect>
+                }
+                <MudIconButton Icon="@Icons.Material.Filled.RestartAlt"
+                               Size="Size.Small"
+                               Disabled="@(!customColors.ContainsKey(selectedColorGroup))"
+                               OnClick="ResetColor"
+                               aria-label="Reset chart color"/>
+            </MudStack>
+            <div class="slice-color-swatches"
+                 role="group"
+                 aria-label="Chart color">
+                @foreach (var color in colorChoices)
+                {
+                    var name = DefaultColorChoices.FirstOrDefault(choice => choice.Color == color).Name ?? color;
+                    <button type="button"
+                            class="slice-color-swatch"
+                            style="--slice-color: @color"
+                            title="@(removingColors ? $"Remove {name}" : name)"
+                            aria-label="@(removingColors ? $"Remove {name}" : name)"
+                            aria-pressed="@(string.Equals(SelectedColor, color, StringComparison.OrdinalIgnoreCase) ? "true" : "false")"
+                            @onclick="() => SelectSwatch(color)">@(removingColors ? "×" : "")</button>
+                }
+                <MudIconButton Icon="@Icons.Material.Filled.Add"
+                               Size="Size.Small"
+                               OnClick="OpenAddColor"
+                               aria-label="Add a chart color"
+                               aria-expanded="@(addingColor ? "true" : "false")"/>
+                <MudIconButton Icon="@Icons.Material.Filled.Remove"
+                               Size="Size.Small"
+                               Color="@(removingColors ? Color.Error : Color.Default)"
+                               Disabled="@(addingColor || colorChoices.Count == 0)"
+                               OnClick="() => removingColors = !removingColors"
+                               aria-label="Remove chart colors"
+                               aria-pressed="@(removingColors ? "true" : "false")"/>
+            </div>
+            @if (addingColor)
+            {
+                <div class="chart-color-picker"
+                     data-no-section-swipe
+                     data-no-pull-refresh>
+                    <MudColorPicker @bind-Value="newColor"
+                                    PickerVariant="PickerVariant.Static"
+                                    ShowAlpha="false"
+                                    ShowModeSwitch="false"/>
+                </div>
+                <MudStack Row="true"
+                          AlignItems="AlignItems.Center"
+                          Spacing="1">
+                    <MudButton OnClick="AddColor"
+                               Color="Color.Primary"
+                               Variant="Variant.Filled">
+                        @(colorChoices.Contains(NewColorHex, StringComparer.OrdinalIgnoreCase) ? "Use color" : "Add and apply")
+                    </MudButton>
+                    <MudButton OnClick="() => addingColor = false">Cancel</MudButton>
+                </MudStack>
+            }
+        }
+    }
+
+    @if (IsTrend || Type == DashboardChartType.Scatter)
+    {
+        <svg class="line-chart"
+             width="100%"
+             height="160"
+             viewBox="@($"0 0 {PointPlotWidth} {PlotHeight}")"
+             aria-hidden="true">
+            <line class="chart-axis"
+                  x1="@PlotInset"
+                  y1="@Number(ZeroY)"
+                  x2="@(PointPlotWidth - PlotInset)"
+                  y2="@Number(ZeroY)"/>
+            @if (Type == DashboardChartType.Area)
+            {
+                <polygon fill="@TrendColor"
+                         fill-opacity="0.22"
+                         points="@($"{Number(X(0))},{Number(ZeroY)} {points} {Number(X(Groups.Count - 1))},{Number(ZeroY)}")"/>
+            }
+            @if (IsTrend)
+            {
+                <polyline fill="none"
+                          stroke="@TrendColor"
+                          stroke-width="2.5"
+                          points="@points"/>
+            }
+            else
+            {
+                <line class="chart-axis"
+                      x1="@PlotInset"
+                      y1="@PlotInset"
+                      x2="@PlotInset"
+                      y2="@(PlotHeight - PlotInset)"/>
+            }
+            @for (var i = 0; i < Groups.Count; i++)
+            {
+                var group = Groups[i];
+                var x = Number(X(i));
+                var y = Number(Y(group.Total));
+                <g class="point-hit"
+                   @onclick="() => OnSelect.InvokeAsync(group)">
+                    <title>@group.Label · @group.Total.ToString("N2") @Unit</title>
+                    <circle fill="transparent"
+                            cx="@x"
+                            cy="@y"
+                            r="12"/>
+                    <circle fill="@(IsTrend ? TrendColor : GroupColor(i))"
+                            pointer-events="none"
+                            cx="@x"
+                            cy="@y"
+                            r="5"/>
+                </g>
+            }
+        </svg>
+        @if (Type == DashboardChartType.Scatter)
+        {
+            <MudText Typo="Typo.caption"
+                     Align="Align.Center"
+                     Class="d-block">@ScatterHorizontalLabel → · @Measure @(Unit.Length > 0 ? $"({Unit})" : "") ↑
+            </MudText>
+        }
+    }
+    else if (IsSliceChart)
+    {
+        <svg class="doughnut-chart"
+             width="160"
+             height="160"
+             viewBox="0 0 120 120"
+             fill="none"
+             aria-hidden="true">
+            <circle cx="60"
+                    cy="60"
+                    r="@SliceRadius"
+                    class="chart-axis"
+                    stroke-width="@SliceWidth"/>
+            @for (var i = 0; i < Groups.Count; i++)
+            {
+                var group = Groups[i];
+                var slice = slices[i];
+                @if (slice.Length > 0)
+                {
+                    <circle class="slice"
+                            cx="60"
+                            cy="60"
+                            r="@SliceRadius"
+                            pathLength="100"
+                            stroke-width="@SliceWidth"
+                            stroke="@GroupColor(i)"
+                            stroke-dasharray="@slice.Dash"
+                            stroke-dashoffset="@Number(-slice.Offset)"
+                            transform="rotate(-90 60 60)"
+                            @onclick="() => OnSelect.InvokeAsync(group)"/>
+                }
+            }
+        </svg>
+        @if (min < 0)
+        {
+            <MudText Typo="Typo.caption"
+                     Align="Align.Center"
+                     Class="d-block">Slice sizes use absolute values.
+            </MudText>
+        }
+        else if (DashboardCharts.IsEfficiency(Measure))
+        {
+            <MudText Typo="Typo.caption"
+                     Align="Align.Center"
+                     Class="d-block">Slice sizes compare individual rates.
+            </MudText>
+        }
+    }
+    else if (Type != DashboardChartType.HorizontalBar)
+    {
+        <div class="bar-chart-scroll"
+             data-chart-scroll
+             @ref="barScroller"
+             @onscroll="UpdateBarScrollEdges">
+            <svg class="bar-chart"
+                 width="@BarChartWidth"
+                 height="@BarChartHeight"
+                 viewBox="@($"0 0 {BarChartWidth} {BarChartHeight}")"
+                 aria-hidden="@(!IsGroupedBar)">
+                <line class="chart-axis"
+                      x1="0"
+                      y1="@Number(ZeroY + BarLabelOffset)"
+                      x2="@BarChartWidth"
+                      y2="@Number(ZeroY + BarLabelOffset)"/>
+                @for (var i = 0; i < Groups.Count; i++)
+                {
+                    var group = Groups[i];
+                    var slot = IsGroupedBar ? groupedBarStarts[i] : i * BarSlotWidth;
+                    var width = IsGroupedBar ? VehicleBarWidth : BarWidth;
+                    var slotWidth = IsGroupedBar ? VehicleSlotWidth : BarSlotWidth;
+                    var x = slot + (slotWidth - width) / 2;
+                    var y = Y(group.Total);
+                    var barValue = group.Total.ToString(BarLabelNumberFormat);
+                    var tooltip = IsGroupedBar
+                        ? $"{group.Label} · {BarPeriod(group).ToString(GroupField == DashboardCharts.Year ? "yyyy" : "MMM yyyy")}: {group.Total:N2} {Unit}"
+                        : $"{group.Label}: {group.Total:N2} {Unit}";
+                    <g class="bar-target"
+                       @onclick="() => OnSelect.InvokeAsync(group)"
+                       role="@(IsGroupedBar ? "button" : null)"
+                       tabindex="@(IsGroupedBar ? "0" : null)"
+                       aria-label="@(IsGroupedBar ? tooltip : null)"
+                       @onkeydown="@(args => args.Key == "Enter" ? OnSelect.InvokeAsync(group) : Task.CompletedTask)">
+                        <title>@tooltip</title>
+                        <rect x="@slot"
+                              y="0"
+                              width="@slotWidth"
+                              height="@(PlotHeight + BarLabelOffset)"
+                              fill="transparent"/>
+                        <rect x="@x"
+                              y="@Number(Math.Min(ZeroY, y) + BarLabelOffset)"
+                              width="@width"
+                              height="@Number(Math.Abs(ZeroY - y))"
+                              rx="3"
+                              fill="@GroupColor(i)"/>
+                    </g>
+                    @if (IsGroupedBar)
+                    {
+                        <foreignObject class="bar-value-label"
+                                       x="@slot"
+                                       y="@Number(y + BarLabelOffset - barLabelHeight)"
+                                       width="@slotWidth"
+                                       height="@barLabelHeight"
+                                       aria-hidden="true">
+                            <div>@barValue</div>
+                        </foreignObject>
+                    }
+                }
+                @if (IsGroupedBar)
+                {
+                    <g class="bar-period-labels">
+                        @foreach (var cluster in barClusters)
+                        {
+                            <foreignObject x="@cluster.Start"
+                                           y="@(PlotHeight + BarLabelOffset)"
+                                           width="@cluster.Width"
+                                           height="@PeriodLabelHeight">
+                                <div>@cluster.Date.ToString(GroupField == DashboardCharts.Year ? "yyyy" : "MMM yy")</div>
+                            </foreignObject>
+                        }
+                    </g>
+                }
+            </svg>
+        </div>
+        @if (barScrollEdges != 0)
+        {
+            <MudStack Row="true"
+                      Justify="Justify.SpaceBetween"
+                      Spacing="0">
+                <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft"
+                               Size="Size.Small"
+                               Disabled="@((barScrollEdges & LeftScrollEdge) == 0)"
+                               OnClick="() => ScrollBars(-1)"
+                               aria-label="Scroll bars left"/>
+                <MudIconButton Icon="@Icons.Material.Filled.ChevronRight"
+                               Size="Size.Small"
+                               Disabled="@((barScrollEdges & RightScrollEdge) == 0)"
+                               OnClick="() => ScrollBars(1)"
+                               aria-label="Scroll bars right"/>
+            </MudStack>
+        }
+    }
+}
+
+@if (IsGroupedBar && Groups.Count > 0)
+{
+    <div class="chart-groups"
+         role="group"
+         aria-label="Vehicles">
+        @foreach (var vehicle in vehicleSeries)
+        {
+            <span>
+                <span class="slice-key"
+                      style="background:@VehicleColor(vehicle.Key)"></span>
+                @vehicle.Label
+            </span>
+        }
+    </div>
+}
+else if (Groups.Count > 0 || MissingLabels.Count > 0)
+{
+    <div class="chart-groups @(Type == DashboardChartType.HorizontalBar ? "horizontal-bars" : null)">
+        @for (var i = 0; i < Groups.Count; i++)
+        {
+            var group = Groups[i];
+            var amount = ShowUnitInLegend && Unit.Length > 0
+                ? $"{group.Total:N2} {Unit}"
+                : group.Total.ToString("N2");
+            var horizontal = Type == DashboardChartType.HorizontalBar;
+            var zero = horizontal ? HorizontalPosition(0) : 0;
+            var value = horizontal ? HorizontalPosition(group.Total) : 0;
+            var barStart = Math.Min(zero, value);
+            var barLength = Math.Abs(value - zero);
+            var fitsInFill = barLength >= Math.Max(28, amount.Length * 6);
+            <button type="button"
+                    class="chart-group"
+                    @onclick="() => OnSelect.InvokeAsync(group)">
+                <span class="group-heading">
+                    <span class="group-label">
+                        @if (!IsTrend && Type != DashboardChartType.HorizontalBar)
+                        {
+                            <span class="slice-key"
+                                  style="background:@GroupColor(i)"></span>
+                        }
+                        @group.Label
+                    </span>
+                    @if (!horizontal)
+                    {
+                        <span class="group-amount">@amount</span>
+                    }
+                    @if (group.SupportingDistance is { } distance)
+                    {
+                        <span class="group-amount">@distance.ToString("N0") @DistanceUnit</span>
+                    }
+                    else if (Type == DashboardChartType.Scatter)
+                    {
+                        <span class="group-amount">@group.Entries.Count.ToString("N0") records</span>
+                    }
+                    @if (horizontal)
+                    {
+                        <span class="horizontal-track">
+                            <svg width="100%"
+                                 height="24"
+                                 viewBox="0 0 100 24"
+                                 preserveAspectRatio="none"
+                                 aria-hidden="true">
+                                <rect width="100"
+                                      height="24"
+                                      fill="currentColor"
+                                      fill-opacity="0.16"/>
+                                <rect x="@Number(barStart)"
+                                      width="@Number(barLength)"
+                                      height="24"
+                                      fill="@GroupColor(i)"/>
+                                @if (min < 0 && max > 0)
+                                {
+                                    <line x1="@Number(zero)"
+                                          x2="@Number(zero)"
+                                          y1="0"
+                                          y2="24"
+                                          class="chart-zero-marker"
+                                          vector-effect="non-scaling-stroke"/>
+                                }
+                            </svg>
+                            <span class="@(fitsInFill ? "horizontal-value" : "horizontal-value horizontal-value-track")"
+                                  style="@(fitsInFill ? $"left:{Number(barStart)}%; width:{Number(barLength)}%" : null)">
+                                <span>@amount</span>
+                            </span>
+                        </span>
+                    }
+                </span>
+            </button>
+        }
+        @foreach (var label in MissingLabels)
+        {
+            <span class="chart-group chart-group-empty">
+                <span class="group-heading">
+                    <span class="group-label">@label</span>
+                    <span class="group-amount">No data</span>
+                </span>
+            </span>
+        }
+    </div>
+}

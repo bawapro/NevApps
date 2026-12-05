@@ -1,8 +1,8 @@
 using NevApps.Classes;
-using MobileNevApps.Tests.Helpers;
+using NevApps.Tests.Helpers;
 using NevDBClass.Models;
 
-namespace MobileNevApps.Tests.Services;
+namespace NevApps.Tests.Services;
 
 public class ExpenseTrackerServiceTests : IDisposable
 {

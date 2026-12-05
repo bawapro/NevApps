@@ -1,0 +1,19 @@
+::deep .muhurat-title {
+    font-weight: bold;
+}
+
+::deep .muhurat-active {
+    background-color: var(--mud-palette-primary-hover);
+    border-left: 4px solid var(--mud-palette-primary);
+}
+
+.muhurat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+}
+
+::deep .muhurat-time {
+    font-weight: bold;
+}

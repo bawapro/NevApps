@@ -1,6 +1,6 @@
 using NevApps.Services;
 
-namespace MobileNevApps.Tests.Services;
+namespace NevApps.Tests.Services;
 
 public class ReceiptServiceTests
 {

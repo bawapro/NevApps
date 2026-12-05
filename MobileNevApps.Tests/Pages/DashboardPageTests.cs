@@ -1,8 +1,8 @@
 using Bunit;
 using NevApps.Components.Pages.Dashboard;
-using MobileNevApps.Tests.Helpers;
+using NevApps.Tests.Helpers;
 
-namespace MobileNevApps.Tests.Pages;
+namespace NevApps.Tests.Pages;
 
 public class DashboardPageTests : BunitPageContext
 {

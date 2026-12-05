@@ -1,6 +1,6 @@
 using Bunit;
 using Microsoft.AspNetCore.Components;
-using MobileNevApps.Tests.Helpers;
+using NevApps.Tests.Helpers;
 using MudBlazor;
 using NevApps.Classes;
 using SwipeDirection = MudBlazor.SwipeDirection;
@@ -8,7 +8,7 @@ using PointerEventArgs = Microsoft.AspNetCore.Components.Web.PointerEventArgs;
 using NevApps.Components.Layout;
 using NevApps.Components.Pages;
 
-namespace MobileNevApps.Tests.Pages;
+namespace NevApps.Tests.Pages;
 
 public class SwipeNavigationTests : BunitPageContext
 {

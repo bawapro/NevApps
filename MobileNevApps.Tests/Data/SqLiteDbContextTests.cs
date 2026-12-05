@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using MobileNevApps.Tests.Helpers;
+using NevApps.Tests.Helpers;
 using NevDBClass.Models;
 
-namespace MobileNevApps.Tests.Data;
+namespace NevApps.Tests.Data;
 
 public class SqLiteDbContextTests : IDisposable
 {

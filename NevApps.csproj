@@ -61,10 +61,10 @@
         <Configurations>Debug;Release</Configurations>
 
         <!-- Display name -->
-        <ApplicationTitle>NevApps</ApplicationTitle>
+        <ApplicationTitle>NevApps A</ApplicationTitle>
 
         <!-- App Identifier -->
-        <ApplicationId>com.companyname.nevapps</ApplicationId>
+        <ApplicationId>com.companyname.nevappsa</ApplicationId>
 
         <AppIconForeground Condition="$([System.String]::Copy('$(ApplicationId)').Contains('nevappsb'))">Resources\AppIcon\appiconfg-red.svg</AppIconForeground>
         <AppIconColor Condition="$([System.String]::Copy('$(ApplicationId)').Contains('nevappsb'))">#F44336</AppIconColor>
@@ -74,9 +74,9 @@
         <AppIconColor Condition="'$(AppIconColor)' == ''">#512BD4</AppIconColor>
 
         <!-- Versions -->
-        <Version>3.0.0</Version>
-        <ApplicationDisplayVersion>3.0.0</ApplicationDisplayVersion>
-        <ApplicationVersion>30</ApplicationVersion>
+        <Version>3.5.0</Version>
+        <ApplicationDisplayVersion>3.5.0</ApplicationDisplayVersion>
+        <ApplicationVersion>35</ApplicationVersion>
 
         <!-- To develop, package, and publish an app to the Microsoft Store, see: https://aka.ms/MauiTemplateUnpackaged -->
         <WindowsPackageType>None</WindowsPackageType>
@@ -87,19 +87,20 @@
 
     <ItemGroup>
         <!-- App Icon -->
-        <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#512BD4"/>
+        <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="$(AppIconForeground)" Color="$(AppIconColor)" />
 
         <!-- Splash Screen -->
-        <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0288D1" BaseSize="192,192"/>
+        <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0288D1" BaseSize="192,192" />
         <!-- Images -->
-        <MauiImage Include="Resources\Images\*"/>
-        <MauiImage Update="Resources\Images\dotnet_bot.svg" BaseSize="168,208"/>
+        <MauiImage Include="Resources\Images\*" />
+        <MauiImage Include="wwwroot\images\logo.png" Resize="False" />
+        <MauiImage Update="Resources\Images\dotnet_bot.svg" BaseSize="168,208" />
 
         <!-- Custom Fonts -->
-        <MauiFont Include="Resources\Fonts\*"/>
+        <MauiFont Include="Resources\Fonts\*" />
 
         <!-- Raw Assets (also remove the "Resources\Raw" prefix) -->
-        <MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)"/>
+        <MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
     </ItemGroup>
     
     <ItemGroup>
@@ -136,7 +137,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="NevDBClass\NevDBClass.csproj"/>
+        <ProjectReference Include="NevDBClass\NevDBClass.csproj" />
     </ItemGroup>
 
     <ItemGroup>
@@ -146,6 +147,18 @@
     <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
         <Compile Remove="Platforms\**\*.cs" />
         <MauiXaml Remove="Platforms\**\*.xaml" />
+    </ItemGroup>
+
+
+
+    <!-- Debug-only pages and scanners. Release omits this folder. -->
+    <PropertyGroup Condition="'$(Configuration)' != 'Debug'">
+        <DefaultItemExcludes>$(DefaultItemExcludes);Components\Test\**</DefaultItemExcludes>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(Configuration)' != 'Debug'">
+        <Compile Remove="Components\Test\**" />
+        <Content Remove="Components\Test\**" />
+        <RazorComponent Remove="Components\Test\**" />
     </ItemGroup>
 
 </Project>

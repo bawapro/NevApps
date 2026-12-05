@@ -1,10 +1,10 @@
 using Bunit;
-using MobileNevApps.Tests.Helpers;
+using NevApps.Tests.Helpers;
 using MileageAdd = NevApps.Components.Pages.MileageTracker.Add;
 using MileageEdit = NevApps.Components.Pages.MileageTracker.Edit;
 using MileageView = NevApps.Components.Pages.MileageTracker.View;
 
-namespace MobileNevApps.Tests.Pages;
+namespace NevApps.Tests.Pages;
 
 public class MileageTrackerPageTests : BunitPageContext
 {

@@ -6,27 +6,23 @@ public class Reminder
 {
     public enum ReminderType
     {
-        // Stored as int. Do not reorder.
+        //NEVER CHANGE ITS ORDER
         Anniversary,
         Birthday,
         Consecration,
-        Death
+        Death,
+        Gahambar,
     }
 
-    [Key] 
-    public int Id { get; set; }
+    [Key] public int Id { get; set; }
 
-    [Required] 
-    public string Name { get; set; } = string.Empty;
+    [Required] public string Name { get; set; } = string.Empty;
 
-    [Required] 
-    public ReminderType Type { get; set; }
+    [Required] public ReminderType Type { get; set; }
 
-    [Required] 
-    public DateOnly Date { get; set; }
-    
+    [Required] public DateOnly Date { get; set; }
+
     public string? Notes { get; set; } = "";
     public string? Mah { get; set; } = "";
     public string? Roj { get; set; } = "";
-    
 }

@@ -1,0 +1,98 @@
+::deep .panel-info {
+    border-left: 6px solid var(--mud-palette-info);
+    font-weight: bold;
+    background-color: var(--mud-palette-surface);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.reminder-filter-anchor {
+    position: relative;
+    margin-right: 4px;
+}
+
+::deep .panel-success {
+    border-left: 6px solid var(--mud-palette-success);
+    font-weight: bold;
+    background-color: var(--mud-palette-surface);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+::deep .panel-warning {
+    border-left: 6px solid var(--mud-palette-warning);
+    font-weight: bold;
+    background-color: var(--mud-palette-surface);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+::deep .panel-error {
+    border-left: 6px solid var(--mud-palette-error);
+    font-weight: bold;
+    background-color: var(--mud-palette-surface);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+::deep .panel-secondary {
+    border-left: 6px solid var(--mud-palette-secondary);
+    font-weight: bold;
+    background-color: var(--mud-palette-surface);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+::deep .panel-primary {
+    border-left: 6px solid var(--mud-palette-primary);
+    font-weight: bold;
+    background-color: var(--mud-palette-surface);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+::deep .panel-dark {
+    border-left: 6px solid var(--mud-palette-dark);
+    font-weight: bold;
+    background-color: var(--mud-palette-surface);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+::deep .weight-500 {
+    font-weight: 500;
+}
+
+::deep .weight-600 {
+    font-weight: 600;
+}
+
+::deep .weight-700 {
+    font-weight: 700;
+}
+
+::deep .weight-bold {
+    font-weight: bold;
+}
+
+.status-indicator.tone-warning {
+    background-color: var(--mud-palette-warning);
+}
+
+.status-indicator.tone-surface {
+    background-color: var(--mud-palette-surface);
+}
+
+.status-indicator.tone-success {
+    background-color: var(--mud-palette-success);
+}
+
+.status-indicator.tone-secondary {
+    background-color: var(--mud-palette-secondary);
+}
+
+.status-indicator.tone-default {
+    background-color: var(--mud-palette-default);
+}
+
+::deep .note-clip {
+    max-width: 180px;
+    font-style: italic;
+}
+
+::deep .note-empty {
+    opacity: 0.3;
+}

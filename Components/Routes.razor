@@ -6,3 +6,21 @@
                          Selector="h1"/>
     </Found>
 </Router>
+
+@code {
+    protected override Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                if (Application.Current is null)
+                    return;
+                foreach (var window in Application.Current.Windows)
+                    if (window.Page is MainPage page)
+                        page.HideStartupScreen();
+            });
+        }
+        return Task.CompletedTask;
+    }
+}

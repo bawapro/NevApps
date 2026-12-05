@@ -1,0 +1,15 @@
+.pane-hidden {
+    display: none;
+}
+
+.pane-center {
+    transform: translate3d(0, 0, 0);
+}
+
+.pane-next {
+    transform: translate3d(100%, 0, 0);
+}
+
+.pane-prev {
+    transform: translate3d(-100%, 0, 0);
+}

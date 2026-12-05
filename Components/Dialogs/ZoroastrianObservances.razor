@@ -1,0 +1,234 @@
+<MudDialog>
+    <DialogContent>
+        @if (isLoading)
+        {
+            <MudStack AlignItems="AlignItems.Center" Class="pa-4">
+                <MudProgressCircular Indeterminate="true" Color="Color.Primary"/>
+                <MudText>@Constants.LoadingObservancesMessage</MudText>
+            </MudStack>
+        }
+        else if (loadFailed)
+        {
+            <MudAlert Severity="Severity.Error">
+                @Constants.ObservancesLoadErrorMessage
+            </MudAlert>
+            <MudButton OnClick="LoadObservances" Color="Color.Primary" Class="mt-2">
+                Try again
+            </MudButton>
+        }
+        else if (observances.Count == 0)
+        {
+            <MudText>@Constants.NoObservancesMessage</MudText>
+        }
+        else
+        {
+            <MudText Color="Color.Secondary" Class="mb-4">@Constants.SaveObservancesMessage</MudText>
+            <MudExpansionPanels MultiExpansion="true">
+                @foreach (var section in sections)
+                {
+                    var groups = observances.Where(item => SectionOf(item) == section)
+                        .GroupBy(item => Text(item, "name"), StringComparer.OrdinalIgnoreCase).ToList();
+                    if (groups.Count == 0)
+                        continue;
+                    <MudExpansionPanel Text="@($"{section} ({groups.Count})")">
+                        @foreach (var group in groups)
+                        {
+                            <div class="py-2">
+                                <MudText Typo="Typo.subtitle2">@group.Key</MudText>
+                                @foreach (var item in group.OrderBy(item => TypeOf(item) == Reminder.ReminderType.Birthday ? 0 : 1))
+                                {
+                                    <MudText Typo="Typo.body2" Color="Color.Warning">
+                                        @if (section == "Birth and death observances")
+                                        {
+                                            <span>@(TypeOf(item) == Reminder.ReminderType.Birthday ? "Birth" : "Death") · </span>
+                                        }
+                                        Roj: @Text(item, "roj") · Mah: @Text(item, "mah")
+                                        @if (YearOf(item) is int year)
+                                        {
+                                            <span> · @year</span>
+                                        }
+                                    </MudText>
+                                }
+                            </div>
+                            <MudDivider/>
+                        }
+                    </MudExpansionPanel>
+                }
+            </MudExpansionPanels>
+        }
+    </DialogContent>
+    <DialogActions>
+        @if (!isLoading && !loadFailed && observances.Count > 0)
+        {
+            <MudButton OnClick="SaveObservances" Color="Color.Primary" Disabled="isSaving">@(isSaving ? "Saving…" : "Yes")</MudButton>
+        }
+        <MudButton OnClick="DeclineObservances" Disabled="isSaving">No</MudButton>
+        <MudButton OnClick="Close" Disabled="isSaving">Cancel</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    private bool isLoading = true;
+    private bool loadFailed;
+    private List<Dictionary<string, JsonElement>> observances = new();
+    private bool isSaving;
+    private readonly string[] sections =
+    {
+        "Gahambars",
+        "Birth and death observances",
+        "Atash Behram",
+        "Adaran",
+        "Agyari",
+        "Daremeher",
+        "Other consecrations"
+    };
+
+    private static string SectionOf(Dictionary<string, JsonElement> item)
+    {
+        var type = TypeOf(item);
+        if (type == Reminder.ReminderType.Gahambar)
+            return "Gahambars";
+        if (type is Reminder.ReminderType.Birthday or Reminder.ReminderType.Death)
+            return "Birth and death observances";
+
+        var name = Text(item, "name");
+        if (name.Contains("Atash Behram", StringComparison.OrdinalIgnoreCase))
+            return "Atash Behram";
+        if (name.Contains("Adaran", StringComparison.OrdinalIgnoreCase) ||
+            name.Contains("Adarian", StringComparison.OrdinalIgnoreCase))
+            return "Adaran";
+        if (name.Contains("Agiary", StringComparison.OrdinalIgnoreCase) ||
+            name.Contains("Agyari", StringComparison.OrdinalIgnoreCase))
+            return "Agyari";
+        if (name.Contains("Daremeher", StringComparison.OrdinalIgnoreCase))
+            return "Daremeher";
+        return "Other consecrations";
+    }
+
+    [Inject] private ReminderService ReminderService { get; set; } = default!;
+
+    protected override Task OnInitializedAsync() => LoadObservances();
+
+    private async Task LoadObservances()
+    {
+        isLoading = true;
+        loadFailed = false;
+        try
+        {
+            observances = (await NevAPIService.GetRemindersAsync())
+                .Select(item => new Dictionary<string, JsonElement>(item, StringComparer.OrdinalIgnoreCase)).ToList();
+            foreach (var item in observances)
+            {
+                _ = TypeOf(item);
+                _ = YearOf(item);
+                if (string.IsNullOrWhiteSpace(Text(item, "name")))
+                    throw new JsonException("An observance is missing its name.");
+            }
+        }
+        catch (Exception ex)
+        {
+            loadFailed = true;
+            LoggerService.Log($"LoadObservances - {GetType().FullName}", ex);
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private static string Text(Dictionary<string, JsonElement> item, string key) =>
+        item.TryGetValue(key, out var value) && value.ValueKind == JsonValueKind.String
+            ? value.GetString()?.Trim() ?? string.Empty
+            : string.Empty;
+
+    private static Reminder.ReminderType TypeOf(Dictionary<string, JsonElement> item)
+    {
+        if (!item.TryGetValue("type", out var value))
+            throw new JsonException("An observance is missing its type.");
+        var text = value.ToString().Trim();
+        if (text.Equals("Birth", StringComparison.OrdinalIgnoreCase))
+            return Reminder.ReminderType.Birthday;
+        if (text.Equals("AtashBehram", StringComparison.OrdinalIgnoreCase))
+            return Reminder.ReminderType.Consecration;
+        if (Enum.TryParse<Reminder.ReminderType>(text, true, out var type) && Enum.IsDefined(type))
+            return type;
+        throw new JsonException($"Unknown observance type: {text}");
+    }
+
+    private static int? YearOf(Dictionary<string, JsonElement> item)
+    {
+        if (!item.TryGetValue("year", out var value) || value.ValueKind == JsonValueKind.Null)
+            return null;
+        if (int.TryParse(value.ToString(), out var year) && year is >= 1 and <= 9999)
+            return year;
+        throw new JsonException("An observance has an invalid year.");
+    }
+
+    private async Task SaveObservances()
+    {
+        if (isSaving) return;
+        isSaving = true;
+        try
+        {
+            var calendar = new ShenshahiCalendar();
+            var entries = observances.Select(item =>
+            {
+                var mah = Text(item, "mah").Trim();
+                var roj = Text(item, "roj").Trim();
+                var year = YearOf(item);
+                var converted = calendar.GetDateFromRojMah(mah, roj, year ?? DateTime.Today.Year);
+                return new Reminder
+                {
+                    Name = Text(item, "name").Trim(),
+                    Type = TypeOf(item),
+                    Mah = mah,
+                    Roj = roj,
+                    // The required Date field uses its empty value when the original year is unknown.
+                    Date = year.HasValue ? DateOnly.FromDateTime(converted) : default
+                };
+            }).ToList();
+            var added = await ReminderService.ImportReminders(entries);
+            Snackbar.Add(string.Format(Constants.ObservancesSavedMessageFormat, added), Severity.Success);
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        catch (Exception ex)
+        {
+            LoggerService.Log($"SaveObservances - {GetType().FullName}", ex);
+            Snackbar.Add(Constants.ObservancesSaveErrorMessage, Severity.Error);
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task DeclineObservances()
+    {
+        if (isSaving) return;
+        isSaving = true;
+        try
+        {
+            var confirmed = await DialogService.ShowMessageBoxAsync(
+                Constants.DeclineObservancesTitle,
+                Constants.DeclineObservancesMessage,
+                "Continue", cancelText: "Cancel");
+            if (confirmed != true)
+                return;
+            await SettingsService.DismissObservancesAsync();
+            MudDialog.Cancel();
+        }
+        catch (Exception ex)
+        {
+            LoggerService.Log($"DeclineObservances - {GetType().FullName}", ex);
+            Snackbar.Add(Constants.ObservancesChoiceSaveErrorMessage, Severity.Error);
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private void Close() => MudDialog.Cancel();
+}

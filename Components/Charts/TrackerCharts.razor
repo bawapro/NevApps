@@ -1,0 +1,297 @@
+@{
+    RenderFragment PeriodPicker() => @<text>
+                                          <MudStack Row="true"
+                                                    Spacing="0"
+                                                    AlignItems="AlignItems.Center">
+                                              <MudButton Size="Size.Small"
+                                                         Color="Color.Primary"
+                                                         Variant="@(period == DashboardChartPeriod.All ? Variant.Filled : Variant.Text)"
+                                                         OnClick="() => ChangePeriod(DashboardChartPeriod.All)">All
+                                              </MudButton>
+                                              <MudButton Size="Size.Small"
+                                                         Color="Color.Primary"
+                                                         Variant="@(period == DashboardChartPeriod.Month ? Variant.Filled : Variant.Text)"
+                                                         aria-label="@selectedMonth.ToString("MMMM yyyy")"
+                                                         OnClick="() => ChangePeriod(DashboardChartPeriod.Month)">
+                                                  @selectedMonth.ToString("MMM", CultureInfo.InvariantCulture)
+                                              </MudButton>
+                                              <MudMenu Label="@selectedMonth.Year.ToString(CultureInfo.InvariantCulture)"
+                                                       Size="Size.Small"
+                                                       Color="Color.Primary"
+                                                       Dense="true"
+                                                       Variant="@(period == DashboardChartPeriod.Year ? Variant.Filled : Variant.Text)"
+                                                       EndIcon="@Icons.Material.Filled.ArrowDropDown"
+                                                       AnchorOrigin="Origin.BottomRight"
+                                                       TransformOrigin="Origin.TopRight"
+                                                       aria-label="Select chart year">
+                                                  @foreach (var year in availableYears)
+                                                  {
+                                                      <MudMenuItem OnClick="() => SelectYear(year)">@year</MudMenuItem>
+                                                  }
+                                              </MudMenu>
+                                          </MudStack>
+                                      </text>;
+
+    RenderFragment ChartHeading(ChartDefinition definition, DashboardChartOptions options) => @<text>
+                                                                                                   @if (Tracker == DashboardCharts.Mileage)
+                                                                                                   {
+                                                                                                       @if (periodMeasures.Count > 1)
+                                                                                                       {
+                                                                                                           <div class="mileage-measure-picker">@MeasurePicker(definition, options)</div>
+                                                                                                       }
+                                                                                                   }
+                                                                                                   else
+                                                                                                   {
+                                                                                                       <MudText Typo="Typo.subtitle1">@definition.Name</MudText>
+                                                                                                   }
+                                                                                               </text>;
+
+    RenderFragment PinnedPlotDetails(ChartDefinition definition, DashboardChartOptions options, CurrencyPlot plot) => @<text>
+                                                                                                                           @if (Tracker != DashboardCharts.Mileage)
+                                                                                                                           {
+                                                                                                                               @MeasurePicker(definition, options)
+                                                                                                                           }
+                                                                                                                           @ChartDetails(definition, options)
+                                                                                                                           @PlotCurrency(definition, plot)
+                                                                                                                       </text>;
+
+    RenderFragment PlotCurrency(ChartDefinition definition, CurrencyPlot plot) => @<text>
+                                                                                       @if (SelectedCurrency(definition) == AllCurrencies && plot.Unit.Length > 0)
+                                                                                       {
+                                                                                           <MudText Typo="Typo.subtitle2"
+                                                                                                    Align="Align.Center"
+                                                                                                    Class="mt-2">@plot.Unit</MudText>
+                                                                                       }
+                                                                                   </text>;
+
+    RenderFragment MeasurePicker(ChartDefinition definition, DashboardChartOptions options) => @<text>
+                                                                                                    @if (periodMeasures.Count > 1)
+                                                                                                    {
+                                                                                                        <MudSelect T="string"
+                                                                                                                   Label="Measure"
+                                                                                                                   Value="@options.Measure"
+                                                                                                                   Margin="Margin.Dense"
+                                                                                                                   ValueChanged="value => ChangeMeasure(definition, value)">
+                                                                                                            @foreach (var measure in periodMeasures)
+                                                                                                            {
+                                                                                                                <MudSelectItem Value="@measure">@measure</MudSelectItem>
+                                                                                                            }
+                                                                                                        </MudSelect>
+                                                                                                    }
+                                                                                                </text>;
+
+    RenderFragment ChartDetails(ChartDefinition definition, DashboardChartOptions options) => @<text>
+                                                                                                   @{
+                                                                                                       var unit = Tracker == DashboardCharts.Mileage && DashboardCharts.IsMonetary(options.Measure)
+                                                                                                           ? SelectedCurrency(definition)
+                                                                                                           : options.Type == DashboardChartType.GroupedBar
+                                                                                                               ? GetUnit(options)
+                                                                                                               : "";
+                                                                                                       var measureLabel = unit.Length > 0 ? $"{options.Measure} ({unit})" : options.Measure;
+                                                                                                   }
+                                                                                                   @if (options.Type == DashboardChartType.GroupedBar)
+                                                                                                   {
+                                                                                                       <MudText Typo="Typo.caption"
+                                                                                                                Align="Align.Center"
+                                                                                                                Class="d-block">
+                                                                                                           @measureLabel by @PlotGroupField(options).ToLowerInvariant() and
+                                                                                                           vehicle
+                                                                                                       </MudText>
+                                                                                                   }
+                                                                                                   else if (options.GroupBy != DashboardCharts.Universal)
+                                                                                                   {
+                                                                                                       <MudText Typo="Typo.caption"
+                                                                                                                Align="Align.Center"
+                                                                                                                Class="d-block">@measureLabel by @options.GroupBy</MudText>
+                                                                                                   }
+                                                                                                   @if (configuredChart == definition.Name)
+                                                                                                   {
+                                                                                                       <ChartConfiguration Definition="@definition"
+                                                                                                                           Options="@options"
+                                                                                                                           Measures="@(AvailableMeasures == null ? definition.Measures : periodMeasures)"
+                                                                                                                           Records="@configurationRecords"
+                                                                                                                           Saving="@savingConfiguration"
+                                                                                                                           MeasureChanged="value => SaveConfiguration(definition, DashboardCharts.OptionsFor(preferences, definition, value))"
+                                                                                                                           OptionsChanged="value => SaveConfiguration(definition, value)"/>
+                                                                                                   }
+                                                                                               </text>;
+
+    RenderFragment ConfigureButton(ChartDefinition definition) => @<MudIconButton
+                                                                      Icon="@Icons.Material.Filled.Settings"
+                                                                      Size="Size.Small"
+                                                                      Color="@(configuredChart == definition.Name ? Color.Primary : Color.Default)"
+                                                                      OnClick="() => ToggleConfiguration(definition)"
+                                                                      aria-label="@($"Configure {definition.Name} chart")"
+                                                                      aria-expanded="@(configuredChart == definition.Name ? "true" : "false")"/>;
+
+    RenderFragment ChartToggle() => @<text>
+                                         @if (preferences.Enabled)
+                                         {
+                                             <MudIconButton Icon="@Icons.Material.Filled.BarChart"
+                                                            Color="@(expanded ? Color.Primary : Color.Default)"
+                                                            Size="Size.Small"
+                                                            OnClick="() => expanded = !expanded"
+                                                            aria-label="@(expanded ? "Hide charts" : "Show charts")"
+                                                            aria-expanded="@(expanded ? "true" : "false")"/>
+                                         }
+                                     </text>;
+
+    RenderFragment CurrencyPicker(ChartDefinition definition, DashboardChartOptions options) => @<text>
+                                                                                                     @if (DashboardCharts.IsMonetary(options.Measure))
+                                                                                                     {
+                                                                                                         var currencies = chartCurrencies[definition.Name];
+                                                                                                         @if (currencies.Count == 1 && Tracker != DashboardCharts.Mileage)
+                                                                                                         {
+                                                                                                             <MudText Typo="Typo.caption">@currencies[0]</MudText>
+                                                                                                         }
+                                                                                                         else if (currencies.Count > 1)
+                                                                                                         {
+                                                                                                             <div class="chart-currency-picker">
+                                                                                                                 <MudSelect T="string"
+                                                                                                                            Label="Currency"
+                                                                                                                            Value="@SelectedCurrency(definition)"
+                                                                                                                            ValueChanged="value => ChangeCurrency(definition, value)"
+                                                                                                                            Margin="Margin.Dense"
+                                                                                                                            Dense="true">
+                                                                                                                     @if (definition.DefaultAllCurrencies)
+                                                                                                                     {
+                                                                                                                         <MudSelectItem Value="@AllCurrencies">
+                                                                                                                             All
+                                                                                                                         </MudSelectItem>
+                                                                                                                     }
+                                                                                                                     @foreach (var currencyCode in currencies)
+                                                                                                                     {
+                                                                                                                         <MudSelectItem Value="@currencyCode">@currencyCode</MudSelectItem>
+                                                                                                                     }
+                                                                                                                 </MudSelect>
+                                                                                                             </div>
+                                                                                                         }
+                                                                                                     }
+                                                                                                 </text>;
+}
+
+@if (HeaderWithPeriodPicker != null)
+{
+    var chartsExpanded = preferences.Enabled && expanded;
+    var showPeriods = ShowPeriodSelector && chartsExpanded && !loading && !failed && availableMonths.Count > 0;
+    <div class="chart-summary-header mb-2">
+        @HeaderWithPeriodPicker((ChartToggle(), showPeriods ? PeriodPicker() : null, chartsExpanded))
+    </div>
+}
+else if (Header != null)
+{
+    @Header(ChartToggle())
+}
+else
+{
+    @ChartToggle()
+}
+
+@if (preferences.Enabled && expanded)
+{
+    <div class="mb-3">
+        @if (loading)
+        {
+            <MudProgressLinear Indeterminate="true"/>
+        }
+        else if (failed)
+        {
+            <MudText Typo="Typo.body2">Could not load chart data.</MudText>
+        }
+        else if (groups.Count > 0)
+        {
+            @if (ShowPeriodSelector && HeaderWithPeriodPicker == null && availableMonths.Count > 0)
+            {
+                <div class="d-flex justify-end mb-2">@PeriodPicker()</div>
+            }
+
+            <div class="@(Tracker == DashboardCharts.Expenses ? "chart-grid chart-grid-stacked" : "chart-grid")">
+                @foreach (var definition in Tracker.Charts)
+                {
+                    var options = CurrentOptions(definition);
+                    var plots = groups[definition.Name];
+                    if (plots.Count == 0)
+                        plots = [new CurrencyPlot("", [])];
+                    <div class="chart-cell">
+                        <MudPaper Outlined="true"
+                                  Elevation="0"
+                                  Class="pa-3">
+                            <div class="chart-grid chart-grid-stacked">
+                                @for (var index = 0; index < plots.Count; index++)
+                                {
+                                    var plot = plots[index];
+                                    var showPinnedHeader = index == 0;
+                                    <div class="chart-cell">
+                                        @if (!showPinnedHeader)
+                                        {
+                                            @PlotCurrency(definition, plot)
+                                        }
+                                        <ChartPlot Groups="@plot.Groups"
+                                                   Type="@options.Type"
+                                                   GroupField="@PlotGroupField(options)"
+                                                   Measure="@options.Measure"
+                                                   Unit="@plot.Unit"
+                                                   DistanceUnit="@DistanceUnit"
+                                                   ColorScope="@ChartColorScope(definition, options, plot.Unit)"
+                                                   HeaderContent="@(showPinnedHeader ? ChartHeading(definition, options) : null)"
+                                                   HeaderCenter="@(showPinnedHeader ? CurrencyPicker(definition, options) : null)"
+                                                   VehicleColorOrder="@vehicleColorOrder"
+                                                   BeforePlot="@(showPinnedHeader ? PinnedPlotDetails(definition, options, plot) : null)"
+                                                   ChartActions="@(showPinnedHeader ? ConfigureButton(definition) : null)"
+                                                   MissingLabels="@MissingVehicleLabels(options, plot.Groups)"
+                                                   ShowUnitInLegend="@(!DashboardCharts.IsMonetary(options.Measure) ||
+                                                                     SelectedCurrency(definition) == AllCurrencies)"
+                                                   OnSelect="group => OpenGroup(definition, options, group,
+                                                       IsCombinedCurrencyPlot(definition, options) ? group.Label : plot.Unit)"/>
+                                    </div>
+                                }
+                            </div>
+                        </MudPaper>
+                    </div>
+                }
+            </div>
+            @if (ShowPeriodSelector && period == DashboardChartPeriod.Month &&
+                 (MonthIndex > 0 || MonthIndex + 1 < availableMonths.Count))
+            {
+                <MudStack Row="true"
+                          Justify="Justify.SpaceBetween"
+                          AlignItems="AlignItems.Center"
+                          Class="mt-1">
+                    <div>
+                        @if (MonthIndex > 0)
+                        {
+                            <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft"
+                                           Color="Color.Primary"
+                                           Size="Size.Medium"
+                                           OnClick="() => MoveMonth(-1)"
+                                           aria-label="Previous month"/>
+                        }
+                    </div>
+                    <div>
+                        @if (MonthIndex + 1 < availableMonths.Count)
+                        {
+                            <MudIconButton Icon="@Icons.Material.Filled.ChevronRight"
+                                           Color="Color.Primary"
+                                           Size="Size.Medium"
+                                           OnClick="() => MoveMonth(1)"
+                                           aria-label="Next month"/>
+                        }
+                    </div>
+                </MudStack>
+            }
+
+            @if (preferences.CustomChartsEnabled)
+            {
+                <CustomChart Tracker="@Tracker"
+                             Entries="@currentEntries"
+                             Period="@period"
+                             SelectedMonth="@selectedMonth"
+                             HomeCurrency="@HomeCurrency"
+                             DistanceUnit="@DistanceUnit"
+                             Options="@(preferences.CustomChart ?? new CustomChartOptions())"
+                             Saving="@savingConfiguration"
+                             OptionsChanged="SaveCustomChart"/>
+            }
+        }
+    </div>
+}

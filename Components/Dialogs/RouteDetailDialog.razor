@@ -1,0 +1,26 @@
+<MudDialog>
+    <DialogContent>
+        <MudText Class="mb-3">@Constants.RouteDetailMessage</MudText>
+        <MudRadioGroup T="bool" @bind-Value="detailed">
+            <MudRadio Value="false" Color="Color.Info" Class="route-detail-option">
+                <div class="route-option-copy">
+                    <div class="route-option-heading mud-info-text">Compact — @Size(CompactRaw)</div>
+                    <div class="route-option-description">@Constants.RouteDetailCompactMessage</div>
+                </div>
+            </MudRadio>
+            <MudRadio Value="true" Color="Color.Success" Class="route-detail-option">
+                <div class="route-option-copy">
+                    <div class="route-option-heading mud-success-text">Detailed — @Size(DetailedRaw)</div>
+                    <div class="route-option-description">@Constants.RouteDetailDetailedMessage</div>
+                </div>
+            </MudRadio>
+        </MudRadioGroup>
+        <img src="@PreviewImage"
+             alt="@(detailed ? "Detailed route preview" : "Compact route preview")"
+             class="route-preview"/>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Save" Color="Color.Primary">Save</MudButton>
+        <MudButton OnClick="Cancel">Cancel</MudButton>
+    </DialogActions>
+</MudDialog>

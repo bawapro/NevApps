@@ -1,0 +1,58 @@
+::deep .title-stack {
+    text-align: center;
+    align-items: center;
+}
+
+::deep .calendar-title {
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+::deep .calendar-year {
+    font-size: 0.85rem;
+    font-weight: 500;
+    margin-top: 2px;
+}
+
+::deep .compact-picker {
+    font-size: 0.85rem;
+}
+
+::deep .day-banner {
+    background: linear-gradient(135deg, #708090 0%, #4A4E52 100%);
+    color: white;
+}
+
+::deep .banner-label {
+    color: rgba(255, 255, 255, 0.7);
+    font-weight: 600;
+}
+
+::deep .banner-value {
+    font-weight: 700;
+    color: #FFFFFF;
+}
+
+::deep .banner-divider {
+    background-color: rgba(255, 255, 255, 0.2);
+}
+
+.muhurat-open {
+    cursor: pointer;
+}
+
+.shenshai-calendar-cell.has-moon .shenshai-roj {
+    height: 18px;
+}
+
+.shenshai-calendar-cell:not(.has-moon) .shenshai-roj {
+    height: 22px;
+}
+
+.shenshai-calendar-cell.has-moon .shenshai-day {
+    font-size: 13px;
+}
+
+.shenshai-calendar-cell:not(.has-moon) .shenshai-day {
+    font-size: 16px;
+}

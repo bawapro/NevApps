@@ -1,7 +1,7 @@
 using NevApps.Classes;
-using MobileNevApps.Tests.Helpers;
+using NevApps.Tests.Helpers;
 
-namespace MobileNevApps.Tests.Services;
+namespace NevApps.Tests.Services;
 
 public class BackupRestoreServiceTests : IDisposable
 {

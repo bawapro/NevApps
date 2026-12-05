@@ -1,0 +1,98 @@
+@using NevApps.Components.Pages.Settings
+
+@{
+    var fields = Definition.FieldsFor(Options.Measure);
+    var breakdowns = Options.Breakdowns.ToList();
+    var available = fields.Where(field => field != Options.GroupBy && field != DashboardCharts.Universal &&
+                                          !breakdowns.Any(level => level.Field == field)).ToList();
+}
+
+<MudStack Spacing="1"
+          Class="my-2"
+          data-no-section-swipe>
+    @if (Measures.Count > 1)
+    {
+        <MudSelect T="string"
+                   Label="Measure"
+                   Value="@Options.Measure"
+                   Disabled="@Saving"
+                   ValueChanged="value => MeasureChanged.InvokeAsync(value)">
+            @foreach (var measure in Measures)
+            {
+                <MudSelectItem Value="@measure">@measure</MudSelectItem>
+            }
+        </MudSelect>
+    }
+    @if (Options.Type != DashboardChartType.GroupedBar)
+    {
+        <MudSelect T="string"
+                   Label="Group by"
+                   Value="@Options.GroupBy"
+                   Disabled="@Saving"
+                   ValueChanged="value => OptionsChanged.InvokeAsync(Options with { GroupBy = value })">
+            @foreach (var field in fields)
+            {
+                <MudSelectItem Value="@field">@field</MudSelectItem>
+            }
+        </MudSelect>
+    }
+    <MudSelect T="DashboardChartType"
+               Label="Chart type"
+               Value="@Options.Type"
+               Disabled="@Saving"
+               ValueChanged="value => OptionsChanged.InvokeAsync(Options with { Type = value })">
+        @foreach (var type in Enum.GetValues<DashboardChartType>()
+                          .Where(type => type != DashboardChartType.GroupedBar || DashboardCharts.Mileage.Charts.Contains(Definition)))
+        {
+            <MudSelectItem Value="@type">@ChartTypeLabel(type)</MudSelectItem>
+        }
+    </MudSelect>
+    @if (Options.Type != DashboardChartType.GroupedBar)
+    {
+        @for (var i = 0; i < breakdowns.Count; i++)
+        {
+            var index = i;
+            var level = breakdowns[index];
+            var selectedField = level.Field;
+            <MudStack Row="true"
+                      AlignItems="AlignItems.Center">
+                <MudSelect T="string"
+                           Label="@($"Breakdown {index + 1}")"
+                           Value="@selectedField"
+                           Disabled="@Saving"
+                           ValueChanged="value => ChangeBreakdown(index, value)">
+                    <MudSelectItem Value="@selectedField">@selectedField</MudSelectItem>
+                    @foreach (var field in available)
+                    {
+                        <MudSelectItem Value="@field">@field</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudIconButton Icon="@Icons.Material.Filled.RemoveCircleOutline"
+                               Disabled="@Saving"
+                               aria-label="@($"Remove breakdown {index + 1}")"
+                               OnClick="() => ChangeBreakdown(index, null)"/>
+            </MudStack>
+            <BreakdownChartType @key="(Definition.Name, Options.Measure, index, level.Field)"
+                                Level="@level"
+                                Index="@index"
+                                Options="@Options"
+                                Disabled="@Saving"
+                                Records="@Records"
+                                OptionsChanged="@OptionsChanged"/>
+        }
+
+        @if (breakdowns.Count < 2 && available.Count > 0)
+        {
+            <MudButton StartIcon="@Icons.Material.Filled.Add"
+                       Disabled="@Saving"
+                       OnClick="() => ChangeBreakdown(breakdowns.Count, available[0])">
+                Add breakdown
+            </MudButton>
+        }
+
+        @if (breakdowns.Count == 0)
+        {
+            <MudText Typo="Typo.caption">Tap a chart group to see matching records.</MudText>
+        }
+    }
+</MudStack>

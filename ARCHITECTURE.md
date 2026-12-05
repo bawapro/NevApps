@@ -60,6 +60,8 @@ available only to administrators when feedback or issue entries exist.
 
 Detail routes, such as tracker View/Edit pages, are not part of the swipe
 section list. They use `MainLayout`'s detail navigation and scroll container.
+`/steps-tracker/view` lists saved step sessions and is one of those detail
+routes.
 
 ## WebView and mobile keyboard behavior
 
@@ -142,13 +144,28 @@ erDiagram
         TEXT Roj
     }
 
+    STEPS_TRACKERS {
+        int Id PK
+        TEXT StartDateTime
+        TEXT EndDateTime
+        TEXT Start
+        TEXT End
+        int Steps
+        decimal Distance
+        TEXT Mode
+        TEXT RawData
+    }
+
     EXPENSE_TRACKERS ||--o| EXPENSE_UNIQUE_INDEX : "Date+Category+Type+Place+Detail+Price+CurrencyCode"
     MILEAGE_TRACKERS ||--o| MILEAGE_UNIQUE_INDEX : "Date+Vehicle+OdoStart+OdoEnd+Start+End"
     REMINDERS ||--o| REMINDER_UNIQUE_INDEX : "Name+Type+Date"
+    STEPS_TRACKERS ||--o| STEPS_UNIQUE_INDEX : "StartDateTime+EndDateTime+Start+End+Steps+Distance+Mode"
 ```
 
-Dates are stored as text using `yyyy-MM-dd`. Expense, Mileage, and Reminder
-records have unique indexes configured in `SqLiteDbContext`.
+Dates are stored as text using `yyyy-MM-dd`. Step session start and end use
+`yyyy-MM-dd HH:mm:ss`. Expense, Mileage, Reminder, and Steps records have
+unique indexes configured in `SqLiteDbContext`. Distance on a step session is
+kilometres. `Mode` is `Walk`, `Run`, or `Bike`. `RawData` is the route.
 
 Reminder rows keep the original Gregorian date plus Roj and Mah. The dashboard
 and the View grid project the next occurrence on or after today from that Roj
@@ -157,9 +174,8 @@ to the reminder type.
 
 The `Settings` table stores feature flags, country/currency values, category
 values, vehicle values, support state, announcements, and other app settings.
-Vehicle image files are not stored in SQLite. The current dashboard image flow
-stores optimized image files in `FileSystem.AppDataDirectory` and keeps the
-local file path in `Settings`.
+A vehicle picture is stored on that vehicle's `Settings` row as a JPEG data
+URL, not as a file under `FileSystem.AppDataDirectory`.
 
 ## Service layer
 
@@ -171,8 +187,9 @@ the tracker services.
 |-------------------------|------------------------------------------------------------------------------------------------|
 | `ExpenseTrackerService` | Expense/income CRUD, search, totals, autocomplete data                                         |
 | `MileageTrackerService` | Mileage CRUD, search, vehicle data, fuel summaries, autocomplete data                          |
+| `StepsTrackerService`   | Saved walk, run, and bike sessions                                                             |
 | `ReminderService`       | Reminder data and calendar-related operations                                                  |
-| `SettingsService`       | Settings persistence, feature flags, country/currency data, support state, vehicle image paths |
+| `SettingsService`       | Settings persistence, feature flags, country/currency data, support state, vehicle images      |
 | `BackupRestoreService`  | SQLite backup creation, restore, deletion, and full data clearing                              |
 | `NevAPIService`         | Health checks, announcements, feedback, issues, and developer replies                          |
 | `ReceiptService`        | Receipt image processing and OCR preparation                                                   |
@@ -198,12 +215,36 @@ shown:
 Theme selection is always shown. Shenshai and Steps can be enabled
 independently of Expense and Mileage.
 
-Saving Settings updates imperial units only when the country name changes.
-United States turns imperial on. Any other country turns it off. The mileage
-unit toggle overrides that choice until the country changes again.
+Saving Settings does not keep a separate mileage-unit choice. United States
+turns imperial on. Any other country turns it off.
 
 The Save operation validates and persists only the data required by the
 selected features.
+
+## Dashboard charts
+
+The Expense, Mileage, and Steps summaries project tracker records into `ChartEntry` values. `TrackerCharts` owns the
+shared period selection, chart configuration, and currency filtering. `DashboardCharts` defines tracker measures,
+grouping fields, and aggregation. `ChartPlot` renders SVG charts and palettes. `ChartDrillDown` renders a breakdown
+or the records behind a selected value. `CustomChart` filters the same entries by one field and one or more values.
+
+Mileage grouped bars show monthly clusters in **Year**. **All** uses annual clusters when multiple years have positive
+vehicle totals for the selected measure and currency, and monthly clusters when only one year qualifies.
+Each cluster includes only positive vehicle totals. Fuel economy uses the total eligible distance and fill quantity.
+Fuel cost uses the linked expense amount when available and the trip's saved fuel total otherwise. Amounts stay
+separate by currency. Activity distance charts use kilometres for Walk, Run, and Bike. The Steps measure uses Walk.
+
+`SettingsService` persists chart preferences in SQLite by tracker. Only enabled trackers show chart controls, and
+the shared period picker derives its available months from saved tracker records. `StateService` stores color assignments and
+palette swatches in device preferences. Chart setup files transfer saved chart options, custom selections, and
+assigned colors. The destination keeps its current dashboard toggles and palette swatches.
+
+The AutoPay summary opens a per-payment chart through `AutoPayChart`, which reuses `ChartPlot` and `ChartDrillDown`.
+The expense service retrieves the configured entry and earlier records with matching category, type, place,
+and detail. Older records have no separate recurring-payment ID, so matching records can include manual expenses.
+
+The section swipe handler gives horizontal drags to an overflowing bar chart when the gesture starts inside it.
+The inline color picker and Backup & Restore content opt out of section swipes.
 
 ## Dashboard vehicle images
 
@@ -213,15 +254,16 @@ fuel/energy fill are placed afterward.
 
 Image behavior:
 
-1. The user selects an image through the MAUI file picker.
-2. The app displays that the image is stored in local app storage, not the
-   database.
-3. The image is resized and saved locally.
-4. SQLite stores the association between the vehicle name and local path.
-5. Removing an image clears the stored path and refreshes the dashboard.
+1. The user selects or pastes an image.
+2. The app resizes it to a width of at most 800 pixels and encodes it as a JPEG.
+3. SQLite stores that data URL (`data:image/jpeg;base64,...`) on the vehicle's
+   `Settings` row.
+4. An older file path, or a PNG, GIF, or WebP data URL, is converted to that
+   JPEG the next time the image is read. A leftover file is deleted after the
+   row holds the JPEG.
+5. Removing an image clears the stored value and refreshes the dashboard.
 
-The current implementation uses PNG output for uploaded images. Built-in
-vehicle icons remain the fallback when no image is available.
+Built-in vehicle icons remain the fallback when no image is available.
 
 ## Backup and restore
 

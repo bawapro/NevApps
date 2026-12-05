@@ -1,0 +1,75 @@
+<MudDialog>
+    <DialogContent>
+        @if (loading)
+        {
+            <MudProgressLinear Indeterminate="true"/>
+        }
+        else if (failed)
+        {
+            <MudText Typo="Typo.body2">Could not load payment history.</MudText>
+        }
+        else
+        {
+            <MudStack Row="true"
+                      Wrap="Wrap.Wrap"
+                      AlignItems="AlignItems.Center"
+                      Justify="Justify.Center">
+                @if (hasMultipleHistoryYears)
+                {
+                    <MudButton Size="Size.Small"
+                               Variant="@(period == DashboardChartPeriod.All ? Variant.Filled : Variant.Text)"
+                               Color="Color.Primary"
+                               OnClick="() => SetPeriod(DashboardChartPeriod.All)">All
+                    </MudButton>
+                }
+                <MudMenu Label="@selectedYear.ToString()"
+                         Size="Size.Small"
+                         Color="Color.Primary"
+                         Dense="true"
+                         Variant="@(period == DashboardChartPeriod.Year ? Variant.Filled : Variant.Text)"
+                         EndIcon="@Icons.Material.Filled.ArrowDropDown"
+                         aria-label="Select payment chart year">
+                    @foreach (var year in years)
+                    {
+                        <MudMenuItem OnClick="() => SelectYear(year)">@year</MudMenuItem>
+                    }
+                </MudMenu>
+            </MudStack>
+
+            @if (currencies.Count > 1)
+            {
+                <MudSelect T="string"
+                           Label="Currency"
+                           Value="@currency"
+                           ValueChanged="SelectCurrency"
+                           Margin="Margin.Dense">
+                    @foreach (var currencyCode in currencies)
+                    {
+                        <MudSelectItem Value="@currencyCode">@currencyCode</MudSelectItem>
+                    }
+                </MudSelect>
+            }
+
+            <MudText Typo="Typo.caption"
+                     Align="Align.Center"
+                     Class="d-block mt-2">
+                @Caption
+            </MudText>
+            <ChartPlot Groups="@groups"
+                       Type="DashboardChartType.Bar"
+                       GroupField="@GroupField"
+                       Measure="@DashboardCharts.Amount"
+                       Unit="@currency"
+                       ColorScope="@ColorScope"
+                       OnSelect="OpenRecords"/>
+            <MudText Typo="Typo.caption"
+                     Align="Align.Center"
+                     Class="d-block">
+                History matches the payment’s category, type, place, and detail.
+            </MudText>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Close()">Close</MudButton>
+    </DialogActions>
+</MudDialog>

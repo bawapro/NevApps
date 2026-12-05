@@ -251,6 +251,7 @@ public class BackupRestoreService
         {
             await db.ExpenseTrackers.ExecuteDeleteAsync();
             await db.MileageTrackers.ExecuteDeleteAsync();
+            await db.StepsTrackers.ExecuteDeleteAsync();
             await db.Settings.ExecuteDeleteAsync();
             await db.Reminders.ExecuteDeleteAsync();
             await db.Database.ExecuteSqlRawAsync("DELETE FROM sqlite_sequence");

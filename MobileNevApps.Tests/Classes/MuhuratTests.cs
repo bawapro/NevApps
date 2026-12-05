@@ -1,6 +1,6 @@
 using NevApps.Classes;
 
-namespace MobileNevApps.Tests.Classes;
+namespace NevApps.Tests.Classes;
 
 public class MuhuratTests
 {

@@ -1,0 +1,23 @@
+::deep .weight-500 {
+    font-weight: 500;
+}
+
+::deep .weight-600 {
+    font-weight: 600;
+}
+
+::deep .weight-700 {
+    font-weight: 700;
+}
+
+::deep .weight-bold {
+    font-weight: bold;
+}
+
+::deep .reminder-card {
+    border: 1px solid var(--mud-palette-table-lines);
+}
+
+::deep .reminder-notes {
+    font-style: italic;
+}

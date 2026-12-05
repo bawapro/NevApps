@@ -2,17 +2,27 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Plugin.Maui.OCR;
 using SkiaSharp;
+
 namespace NevApps.Services;
-public enum ReceiptScan { Expense, Fuel, Ev }
+
+public enum ReceiptScan
+{
+    Expense,
+    Fuel,
+    Ev
+}
+
 public interface IReceiptScanService
 {
     Task<ScanReceiptResult> ScanAsync(ReceiptScanOptions options, CancellationToken ct = default);
 }
+
 public sealed record ReceiptScanOptions(
     ReceiptScan Scan,
     IEnumerable<string>? KnownPlaces = null,
     IEnumerable<string>? KnownStations = null,
     bool UseHighAccuracyOcr = true);
+
 public sealed record ScanReceiptResult(
     bool Success,
     string? ErrorMessage,
@@ -20,6 +30,7 @@ public sealed record ScanReceiptResult(
     byte[]? ProcessedImageBytes,
     ReceiptParseResult? Receipt,
     MileageReceiptResult? Mileage);
+
 public sealed record ReceiptParseResult(
     DateTime? Date,
     string? Place,
@@ -28,7 +39,9 @@ public sealed record ReceiptParseResult(
     string? Phone,
     IReadOnlyList<ReceiptLineItem> Items,
     IReadOnlyList<string> MatchedPlaces);
+
 public sealed record ReceiptLineItem(string Description, decimal? Quantity, decimal Amount);
+
 // Shared by fuel and EV. The form shows these as the station, type, rate, amount filled, and price.
 // Mileage is efficiency. A receipt does not print it; the form computes it from distance.
 public sealed record MileageReceiptResult(
@@ -41,52 +54,61 @@ public sealed record MileageReceiptResult(
     decimal? Price,
     string? Type,
     decimal? Mileage = null);
+
 public sealed class ReceiptScanService : IReceiptScanService
 {
     private readonly IOcrService _ocr;
-    public ReceiptScanService(IOcrService ocr) => _ocr = ocr;
+
+    public ReceiptScanService(IOcrService ocr)
+    {
+        _ocr = ocr;
+    }
+
     // ---------- Compiled patterns ----------
     private static readonly Regex MoneyRx = new(
-        @"\b\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})\b", RegexOptions.Compiled);
-    private static readonly Regex DateRx = new(
+        @"\b\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})\b", RegexOptions.Compiled),
+        DateRx = new(
         @"\b\d{4}[-/.]\d{1,2}[-/.]\d{1,2}\b" +
         @"|\b\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}\b" +
         @"|\b[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4}\b" +
-        @"|\b\d{1,2}[-\s][A-Za-z]{3,9}[-\s]\d{4}\b", RegexOptions.Compiled);
-    private static readonly Regex TimeRx = new(
-        @"\b\d{1,2}:\d{2}(?::\d{2})?\s*(?:[AaPp]\.?[Mm]\.?)?", RegexOptions.Compiled);
-    private static readonly Regex PhoneRx = new(
-        @"(?:\+?\d{1,2}[\s.-])?(?:\(?\d{3}\)?[\s.-])\d{3}[\s.-]\d{4}\b", RegexOptions.Compiled);
-    private static readonly Regex AddressRx = new(
+        @"|\b\d{1,2}[-\s][A-Za-z]{3,9}[-\s]\d{4}\b", RegexOptions.Compiled),
+        TimeRx = new(
+        @"\b\d{1,2}:\d{2}(?::\d{2})?\s*(?:[AaPp]\.?[Mm]\.?)?", RegexOptions.Compiled),
+        PhoneRx = new(
+        @"(?:\+?\d{1,2}[\s.-])?(?:\(?\d{3}\)?[\s.-])\d{3}[\s.-]\d{4}\b", RegexOptions.Compiled),
+        AddressRx = new(
         @"\b\d{1,6}\s+[A-Za-z0-9][A-Za-z0-9.'-]{1,30}(?:\s+[A-Za-z0-9.'-]{1,30}){0,5}\s+" +
         @"(?:Street|St|Avenue|Ave|Road|Rd|Drive|Dr|Boulevard|Blvd|Lane|Ln|Way|Court|Ct|Crescent|Cres|Place|Pl)\b\.?",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
-    private static readonly Regex QtyRx = new(
-        @"^(\d+(?:[.,]\d+)?)\s*[xX@]\s*", RegexOptions.Compiled);
+        RegexOptions.IgnoreCase | RegexOptions.Compiled),
+        QtyRx = new(
+        @"^(\d+(?:[.,]\d+)?)\s*[xX@]\s*", RegexOptions.Compiled),
     // Fuel
-    private static readonly Regex FuelRx = new(
+        FuelRx = new(
         @"(\d+(?:\.\d+)?)\s*L\s*AT\s*\$?\s*(\d+(?:\.\d+)?)\s*/?\s*L",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        RegexOptions.IgnoreCase | RegexOptions.Compiled),
     // EV
-    private static readonly Regex KwhRx = new(
-        @"(?<![/@$\d.])(\d+(?:\.\d+)?)\s*kwh", RegexOptions.IgnoreCase | RegexOptions.Compiled);
-    private static readonly Regex KwhRateRx = new(
+        KwhRx = new(
+        @"(?<![/@$\d.])(\d+(?:\.\d+)?)\s*kwh", RegexOptions.IgnoreCase | RegexOptions.Compiled),
+        KwhRateRx = new(
         @"\$?(\d+\.\d+)\s*/\s*kwh|kwh\s*@\s*\$?(\d+\.\d+)|@\s*\$?(\d+\.\d+)\s*/?\s*kwh",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
-    private static readonly Regex ChargeTypeRx = new(
+        RegexOptions.IgnoreCase | RegexOptions.Compiled),
+        ChargeTypeRx = new(
         @"\b(DC\s*Fast|DCFC|Supercharg\w*|Fast\s*Charg\w*|AC\s*Level\s*[12]|Level\s*[123]|L[123]|DC)\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     // ---------- Keyword lists ----------
     private static readonly string[] TotalWords =
-        ["total", "amount", "balance", "sum", "grand", "due"];
-    private static readonly string[] ItemSkipWords =
+        ["total", "amount", "balance", "sum", "grand", "due"],
+        ItemSkipWords =
     [
         "total", "subtotal", "sub total", "tax", "change", "balance", "amount due", "amount",
         "cash", "visa", "mastercard", "debit", "credit", "tip", "gst", "hst", "pst", "tender", "savings"
-    ];
-    private static readonly string[] GenericWords = ["takeout", "supermarket", "customer", "copy"];
+    ],
+        GenericWords = ["takeout", "supermarket", "customer", "copy"];
+
     private static readonly CultureInfo[] DateCultures =
-        [CultureInfo.InvariantCulture, new CultureInfo("en-CA"), new CultureInfo("en-US")];
+        [CultureInfo.InvariantCulture, new("en-CA"), new("en-US")];
+
     // ======================================================================
     // Public entry point
     // ======================================================================
@@ -105,14 +127,14 @@ public sealed class ReceiptScanService : IReceiptScanService
             if (string.IsNullOrWhiteSpace(text))
                 return Fail("No text detected", text, image);
             var lines = text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
-                            .Select(l => l.Trim())
-                            .Where(l => l.Length > 0)
-                            .ToArray();
+                .Select(l => l.Trim())
+                .Where(l => l.Length > 0)
+                .ToArray();
             return options.Scan switch
             {
                 ReceiptScan.Fuel => Ok(text, image, mileage: ParseFuel(text, lines, options.KnownStations)),
                 ReceiptScan.Ev => Ok(text, image, mileage: ParseEv(text, lines, options.KnownStations)),
-                ReceiptScan.Expense => Ok(text, image, receipt: ParseExpense(text, lines, options.KnownPlaces)),
+                ReceiptScan.Expense => Ok(text, image, ParseExpense(text, lines, options.KnownPlaces))
             };
         }
         catch (OperationCanceledException)
@@ -124,6 +146,7 @@ public sealed class ReceiptScanService : IReceiptScanService
             return Fail($"Scan failed: {ex.Message}");
         }
     }
+
     // ======================================================================
     // OCR
     // ======================================================================
@@ -141,6 +164,7 @@ public sealed class ReceiptScanService : IReceiptScanService
             ? string.Join('\n', recognized.Lines)
             : recognized.AllText;
     }
+
     private static byte[] PreprocessImage(byte[] raw, CancellationToken ct)
     {
         using var original = SKBitmap.Decode(raw);
@@ -157,9 +181,10 @@ public sealed class ReceiptScanService : IReceiptScanService
         using var data = image.Encode(SKEncodedImageFormat.Jpeg, 85);
         return data.ToArray();
     }
+
     private static void AutoContrastStretch(SKBitmap gray)
     {
-        var span = gray.GetPixelSpan();   // verify this is writable in your SkiaSharp version
+        var span = gray.GetPixelSpan(); // verify this is writable in your SkiaSharp version
         int w = gray.Width, h = gray.Height, stride = gray.RowBytes;
         if (w == 0 || h == 0 || span.Length < h * stride) return;
         // Histogram from every other row: statistically sufficient, half the work
@@ -170,10 +195,28 @@ public sealed class ReceiptScanService : IReceiptScanService
         var sampled = w * ((h + 1) / 2);
         var clip = Math.Max(1, sampled / 100);
         int lo = 0, hi = 255, acc = 0;
-        for (var i = 0; i < 256; i++) { acc += hist[i]; if (acc >= clip) { lo = i; break; } }
+        for (var i = 0; i < 256; i++)
+        {
+            acc += hist[i];
+            if (acc >= clip)
+            {
+                lo = i;
+                break;
+            }
+        }
+
         acc = 0;
-        for (var i = 255; i >= 0; i--) { acc += hist[i]; if (acc >= clip) { hi = i; break; } }
-        if (hi - lo < 16) return;   // already well-spread; skip the pass
+        for (var i = 255; i >= 0; i--)
+        {
+            acc += hist[i];
+            if (acc >= clip)
+            {
+                hi = i;
+                break;
+            }
+        }
+
+        if (hi - lo < 16) return; // already well-spread; skip the pass
         var k = 255f / (hi - lo);
         for (var y = 0; y < h; y++)
         {
@@ -182,6 +225,7 @@ public sealed class ReceiptScanService : IReceiptScanService
                 row[x] = (byte)Math.Clamp((int)((row[x] - lo) * k), 0, 255);
         }
     }
+
     // ======================================================================
     // Expense
     // ======================================================================
@@ -189,14 +233,15 @@ public sealed class ReceiptScanService : IReceiptScanService
     {
         var places = MatchPlaces(lines, knownPlaces);
         return new ReceiptParseResult(
-            Date: ParseDate(text),
-            Place: places.FirstOrDefault(),
-            Total: ParseTotal(lines, keywordOnly: false),
-            Address: FindAddress(lines, station: null),
-            Phone: PhoneRx.Match(text) is { Success: true } p ? p.Value.Trim() : null,
-            Items: ParseItems(lines),
-            MatchedPlaces: places);
+            ParseDate(text),
+            places.FirstOrDefault(),
+            ParseTotal(lines, false),
+            FindAddress(lines, null),
+            PhoneRx.Match(text) is { Success: true } p ? p.Value.Trim() : null,
+            ParseItems(lines),
+            places);
     }
+
     private static List<string> MatchPlaces(string[] lines, IEnumerable<string>? places)
     {
         if (places is null || lines.Length == 0) return [];
@@ -216,11 +261,13 @@ public sealed class ReceiptScanService : IReceiptScanService
             .ThenByDescending(n => n.Length)
             .ToList();
     }
+
     private static bool IsGenericLine(string line)
     {
         var compact = Regex.Replace(line.Trim(), @"[\s\-_]+", "");
         return GenericWords.Any(w => w.Equals(compact, StringComparison.OrdinalIgnoreCase));
     }
+
     private static bool IsMerchantLine(string line)
     {
         var t = line.Trim();
@@ -229,6 +276,7 @@ public sealed class ReceiptScanService : IReceiptScanService
         if (t.Count(char.IsLetter) < 3) return false;
         return t.Count(char.IsDigit) <= t.Count(char.IsLetter);
     }
+
     private static IReadOnlyList<ReceiptLineItem> ParseItems(string[] lines)
     {
         var items = new List<ReceiptLineItem>();
@@ -248,12 +296,15 @@ public sealed class ReceiptScanService : IReceiptScanService
                 qty = parsedQty;
                 desc = desc[q.Length..].Trim();
             }
+
             if (desc.Count(char.IsLetter) < 2)
                 continue;
             items.Add(new ReceiptLineItem(desc, qty, amount));
         }
+
         return items;
     }
+
     // ======================================================================
     // Fuel
     // ======================================================================
@@ -271,47 +322,50 @@ public sealed class ReceiptScanService : IReceiptScanService
         {
             (rate, filled) = ParseFuelData(lines);
         }
-        var cost = ParseTotal(lines, keywordOnly: false)
+
+        var cost = ParseTotal(lines, false)
                    ?? (rate > 0 && filled > 0 ? Math.Round(rate * filled, 2) : null);
         return new MileageReceiptResult(
-            Scan: ReceiptScan.Fuel,
-            Date: ParseDate(text) ?? DateTime.Now,
-            Station: station,
-            Address: FindAddress(lines, station),
-            Rate: rate,
-            Filled: filled,
-            Price: cost,
-            Type: FuelGrade(text));
+            ReceiptScan.Fuel,
+            ParseDate(text) ?? DateTime.Now,
+            station,
+            FindAddress(lines, station),
+            rate,
+            filled,
+            cost,
+            FuelGrade(text));
     }
+
     private static (decimal rate, decimal filled) ParseFuelData(string[] lines)
     {
         var cleaned = lines.Select(l => l.Replace("$", "").Trim()).ToArray();
         // Single "price litres" line, e.g. "1.459 42.310"
         var pairs = cleaned.Where(l => l.Contains('.') && l.Contains(' ') &&
                                        l.All(c => char.IsDigit(c) || c == ' ' || c == '.'))
-                           .ToList();
+            .ToList();
         if (pairs.Count == 1)
         {
             var parts = pairs[0].Split(' ', StringSplitOptions.RemoveEmptyEntries);
             if (parts.Length == 2 &&
                 decimal.TryParse(parts[0], NumberStyles.Number, CultureInfo.InvariantCulture, out var d1) &&
                 decimal.TryParse(parts[1], NumberStyles.Number, CultureInfo.InvariantCulture, out var d2))
-            {
-                return d1 < d2 ? (d1, d2) : (d2, d1);   // (rate, filled)
-            }
+                return d1 < d2 ? (d1, d2) : (d2, d1); // (rate, filled)
+
             return (0, 0);
         }
+
         // Fallback: total and rate printed separately; litres = total / rate
         var nums = cleaned.Where(l => l.Contains('.') &&
                                       decimal.TryParse(l, NumberStyles.Number, CultureInfo.InvariantCulture, out _))
-                          .Select(l => decimal.Parse(l, NumberStyles.Number, CultureInfo.InvariantCulture))
-                          .Take(3)
-                          .ToList();
+            .Select(l => decimal.Parse(l, NumberStyles.Number, CultureInfo.InvariantCulture))
+            .Take(3)
+            .ToList();
         if (nums.Count < 2) return (0, 0);
         var rate = nums.Min();
         var cost = nums.Max();
         return (rate, rate > 0 ? Math.Round(cost / rate, 3) : 0);
     }
+
     private static string? FuelGrade(string rawText)
     {
         var t = rawText.ToUpperInvariant();
@@ -333,6 +387,7 @@ public sealed class ReceiptScanService : IReceiptScanService
             return "87";
         return null;
     }
+
     // ======================================================================
     // EV
     // ======================================================================
@@ -350,8 +405,9 @@ public sealed class ReceiptScanService : IReceiptScanService
             var raw = rateM.Groups.Cast<Group>().Skip(1).First(g => g.Success).Value;
             decimal.TryParse(raw, NumberStyles.Number, CultureInfo.InvariantCulture, out rate);
         }
+
         // Keyword lines only: avoids picking up "0.35/kWh" or "23.45 kWh" as a cost
-        var cost = ParseTotal(lines, keywordOnly: true);
+        var cost = ParseTotal(lines, true);
         // Any two of (kWh, rate, cost) determine the third
         if (kwh > 0 && rate > 0 && cost is null)
             cost = Math.Round(kwh * rate, 2);
@@ -360,15 +416,16 @@ public sealed class ReceiptScanService : IReceiptScanService
         else if (rate > 0 && kwh == 0 && cost is > 0)
             kwh = Math.Round(cost.Value / rate, 3);
         return new MileageReceiptResult(
-            Scan: ReceiptScan.Ev,
-            Date: ParseDate(text) ?? DateTime.Now,
-            Station: station,
-            Address: FindAddress(lines, station),
-            Rate: rate,
-            Filled: kwh,
-            Price: cost,
-            Type: ChargeType(text));
+            ReceiptScan.Ev,
+            ParseDate(text) ?? DateTime.Now,
+            station,
+            FindAddress(lines, station),
+            rate,
+            kwh,
+            cost,
+            ChargeType(text));
     }
+
     // ======================================================================
     // Shared helpers
     // ======================================================================
@@ -402,9 +459,11 @@ public sealed class ReceiptScanService : IReceiptScanService
                 if (isTotal) keyed.Add(v);
             }
         }
+
         var pool = keyed.Count > 0 || keywordOnly ? keyed : all;
         return pool.Count > 0 ? pool.Max() : null;
     }
+
     private static string? MatchStation(string text, IEnumerable<string>? stations)
     {
         if (stations is null) return null;
@@ -423,11 +482,14 @@ public sealed class ReceiptScanService : IReceiptScanService
                 found = words.Count > 0 &&
                         words.All(w => folded.Contains(w, StringComparison.OrdinalIgnoreCase));
             }
+
             if (found && (best is null || name.Length > best.Length))
                 best = name;
         }
+
         return best;
     }
+
     private static string? FindAddress(string[] lines, string? station)
     {
         foreach (var line in lines)
@@ -443,6 +505,7 @@ public sealed class ReceiptScanService : IReceiptScanService
             : idx + 1;
         return pick < lines.Length ? lines[pick] : null;
     }
+
     private static DateTime? ParseDate(string text)
     {
         var dateM = DateRx.Match(text);
@@ -452,18 +515,22 @@ public sealed class ReceiptScanService : IReceiptScanService
             ? new[] { $"{dateM.Value} {timeM.Value}", dateM.Value }
             : new[] { dateM.Value };
         foreach (var candidate in candidates)
-            foreach (var culture in DateCultures)
-                if (DateTime.TryParse(candidate, culture, DateTimeStyles.None, out var dt))
-                    return Normalize(dt);
+        foreach (var culture in DateCultures)
+            if (DateTime.TryParse(candidate, culture, DateTimeStyles.None, out var dt))
+                return Normalize(dt);
         if (DateTime.TryParseExact(dateM.Value,
                 new[] { "dd-MMM-yyyy", "d-MMM-yyyy", "dd MMM yyyy", "MMM d yyyy", "MMM d, yyyy" },
                 CultureInfo.InvariantCulture, DateTimeStyles.None, out var exact))
             return Normalize(exact);
         return null;
     }
+
     // Receipts can't be in the future; OCR misreads sometimes push the year forward
-    private static DateTime Normalize(DateTime dt) =>
-        dt > DateTime.Now.AddDays(1) ? dt.AddYears(-1) : dt;
+    private static DateTime Normalize(DateTime dt)
+    {
+        return dt > DateTime.Now.AddDays(1) ? dt.AddYears(-1) : dt;
+    }
+
     private static bool TryMoney(string text, out decimal value)
     {
         var t = text.Trim();
@@ -475,11 +542,18 @@ public sealed class ReceiptScanService : IReceiptScanService
             t = t.Length - lastComma - 1 == 2 ? t.Replace(',', '.') : t.Replace(",", "");
         return decimal.TryParse(t, NumberStyles.Number, CultureInfo.InvariantCulture, out value);
     }
+
     private static ScanReceiptResult Ok(string text, byte[] image,
-        ReceiptParseResult? receipt = null, MileageReceiptResult? mileage = null) =>
-        new(true, null, text, image, receipt, mileage);
-    private static ScanReceiptResult Fail(string message, string? text = null, byte[]? image = null) =>
-        new(false, message, text, image, null, null);
+        ReceiptParseResult? receipt = null, MileageReceiptResult? mileage = null)
+    {
+        return new ScanReceiptResult(true, null, text, image, receipt, mileage);
+    }
+
+    private static ScanReceiptResult Fail(string message, string? text = null, byte[]? image = null)
+    {
+        return new ScanReceiptResult(false, message, text, image, null, null);
+    }
+
     private static async Task<bool> EnsureCameraPermissionAsync()
     {
         var status = await Permissions.CheckStatusAsync<Permissions.Camera>();
@@ -487,6 +561,7 @@ public sealed class ReceiptScanService : IReceiptScanService
         status = await Permissions.RequestAsync<Permissions.Camera>();
         return status == PermissionStatus.Granted;
     }
+
     private static async Task<byte[]> ReadAllBytesAsync(FileResult photo, CancellationToken ct)
     {
         await using var stream = await photo.OpenReadAsync();

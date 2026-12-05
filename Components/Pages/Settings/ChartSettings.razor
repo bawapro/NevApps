@@ -1,0 +1,41 @@
+@if (preferences.Count > 0)
+{
+    <MudStack Spacing="2">
+        <MudSwitch T="bool"
+                   Value="@preferences.Values.All(current => current.Enabled)"
+                   ValueChanged="enabled => Save(current => current with { Enabled = enabled })"
+                   Disabled="@saving"
+                   Color="Color.Primary"
+                   Label="Show charts on dashboard"/>
+        <MudSwitch T="bool"
+                   Value="@preferences.Values.All(current => current.OpenByDefault)"
+                   ValueChanged="open => Save(current => current with { OpenByDefault = open })"
+                   Disabled="@saving"
+                   Color="Color.Primary"
+                   Label="Open charts by default"/>
+        <MudSwitch T="bool"
+                   Value="@preferences.Values.All(current => current.CustomChartsEnabled)"
+                   ValueChanged="enabled => Save(current => current with { CustomChartsEnabled = enabled })"
+                   Disabled="@saving"
+                   Color="Color.Primary"
+                   Label="Show custom charts"/>
+        <MudStack Row="true"
+                  Wrap="Wrap.Wrap"
+                  Justify="Justify.Center">
+            <MudButton StartIcon="@Icons.Material.Filled.FileUpload"
+                       Variant="Variant.Outlined"
+                       Size="Size.Small"
+                       IconColor="Color.Tertiary"
+                       Disabled="@saving"
+                       OnClick="ImportSettings">Import
+            </MudButton>
+            <MudButton StartIcon="@Icons.Material.Filled.FileDownload"
+                       Variant="Variant.Outlined"
+                       Size="Size.Small"
+                       IconColor="Color.Info"
+                       Disabled="@saving"
+                       OnClick="ExportSettings">Export
+            </MudButton>
+        </MudStack>
+    </MudStack>
+}

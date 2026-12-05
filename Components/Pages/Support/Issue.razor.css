@@ -1,0 +1,26 @@
+::deep .col-actions-head {
+    width: 50px;
+}
+
+::deep .col-actions-cell {
+    width: 50px;
+    padding-left: 4px;
+}
+
+::deep .col-wide-head {
+    width: 250px;
+}
+
+::deep .col-wide-cell {
+    width: 250px;
+    padding-left: 4px;
+}
+
+::deep .exception-text {
+    white-space: pre-wrap;
+}
+
+::deep .reply-log {
+    font-family: monospace;
+    white-space: pre-wrap;
+}

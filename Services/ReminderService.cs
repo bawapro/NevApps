@@ -94,6 +94,36 @@ public class ReminderService
     }
 
     /// <summary>
+    ///     Imports shared reminders, skipping matches by name, type, Mah, and Roj.
+    ///     Saves the reminders and import-completion setting in one transaction.
+    /// </summary>
+    /// <param name="reminders">Validated reminders mapped from the shared observance list.</param>
+    /// <returns>The number of reminders added, excluding duplicates.</returns>
+    public async Task<int> ImportReminders(IReadOnlyList<Reminder> reminders)
+    {
+        using var db = await _db.CreateDbContextAsync();
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var existing = await db.Reminders.ToListAsync();
+        static string Key(Reminder item) =>
+            $"{item.Name.Trim().ToUpperInvariant()}|{item.Type}|{item.Mah?.Trim().ToUpperInvariant()}|{item.Roj?.Trim().ToUpperInvariant()}";
+        var keys = existing.Select(Key).ToHashSet();
+        var added = reminders.Where(item => keys.Add(Key(item))).ToList();
+        db.Reminders.AddRange(added);
+        var importSetting = await db.Settings.FirstOrDefaultAsync(x =>
+            x.SettingKey == SettingsService.ObservancesImportKey);
+        if (importSetting is null)
+        {
+            importSetting = new Setting { SettingKey = SettingsService.ObservancesImportKey };
+            db.Settings.Add(importSetting);
+        }
+        importSetting.SettingValue = "saved";
+        importSetting.IsEnabled = 1;
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return added.Count;
+    }
+
+    /// <summary>
     ///     Updates an existing reminder record.
     /// </summary>
     public async Task<int> UpdateReminderAsync(Reminder reminder)

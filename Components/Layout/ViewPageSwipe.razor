@@ -1,0 +1,53 @@
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<div @ref="viewport" class="view-page-swipe">
+    @ChildContent
+</div>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public NavSections.Features Features { get; set; }
+
+    private ElementReference viewport;
+    private DotNetObjectReference<ViewPageSwipe>? reference;
+    private bool navigating;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        reference = DotNetObjectReference.Create(this);
+        await JS.InvokeVoidAsync("sectionSwipe.attach", viewport, reference, 80);
+    }
+
+    [JSInvokable]
+    public void OnJsSwipe(int direction)
+    {
+        if (navigating)
+            return;
+        var path = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+        if (!NavSections.IsViewRoute(path))
+            return;
+        var target = NavSections.ViewNeighbor(path, direction, Features);
+        if (target is null)
+            return;
+        navigating = true;
+        NavigationManager.NavigateTo(target);
+    }
+
+    protected override void OnParametersSet() => navigating = false;
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("sectionSwipe.detach", viewport);
+        }
+        catch (JSDisconnectedException) { }
+        finally
+        {
+            reference?.Dispose();
+        }
+    }
+}

@@ -1,10 +1,10 @@
 using NevApps.Services;
 
-namespace MobileNevApps.Tests.Services;
+namespace NevApps.Tests.Services;
 
 public class LoggerServiceTests : IDisposable
 {
-    private readonly string _dir = Path.Combine(Path.GetTempPath(), "MobileNevAppsLogsTests", Guid.NewGuid().ToString("N"));
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "NevAppsLogsTests", Guid.NewGuid().ToString("N"));
 
     public LoggerServiceTests()
     {

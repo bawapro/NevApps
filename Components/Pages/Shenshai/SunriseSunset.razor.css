@@ -1,0 +1,12 @@
+::deep .locality {
+    font-weight: bold;
+}
+
+::deep .sun-icon {
+    color: #FFD600;
+}
+
+::deep .moon-mark {
+    font-size: 1.1rem;
+    line-height: 1;
+}

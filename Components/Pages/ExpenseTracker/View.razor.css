@@ -1,0 +1,32 @@
+::deep .mud-table-container {
+    width: 100% !important;
+}
+
+::deep .mud-table-root {
+    table-layout: fixed !important;
+    width: 100% !important;
+}
+
+::deep .page-note-clip {
+    font-style: italic;
+    opacity: 0.85;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+}
+
+::deep .page-size {
+    width: 70px;
+    margin-right: 16px;
+    margin-left: 8px;
+}
+
+::deep .row-meta {
+    opacity: 0.8;
+}
+
+.detail-aside {
+    opacity: 0.7;
+}

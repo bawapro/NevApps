@@ -1,0 +1,25 @@
+.route-map {
+    width: 100%;
+    height: auto;
+    border-radius: 12px;
+    display: block;
+}
+
+.route-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.route-dot.start {
+    background: #43A047;
+}
+
+.route-dot.stop {
+    background: #E53935;
+}
+
+.route-dot.pause {
+    background: #FB8C00;
+}

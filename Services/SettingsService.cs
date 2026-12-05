@@ -1,8 +1,9 @@
 ﻿using System.Collections.Concurrent;
 using System.Globalization;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Maui.Graphics;
 using Microsoft.Maui.Graphics.Platform;
+using NevApps.Models;
 using MudBlazor;
 using NevDBClass.Data;
 using NevDBClass.Models;
@@ -16,6 +17,103 @@ namespace NevApps.Services;
 /// </summary>
 internal class SettingsService
 {
+    internal const string ObservancesImportKey = "shenshai_observances_import";
+    private const string KhordadSalGreetingKey = "khordad_sal_greeting";
+    private const string DisoMessageKey = "zarthosht_no_diso_message";
+
+    /// <summary>
+    ///     Checks whether the calendar is enabled and the Diso message has not been acknowledged this year.
+    ///     The caller checks whether today is Dae–Khurshed.
+    /// </summary>
+    /// <param name="calendarYear">The current Shahenshahi (Yazdegerdi) year.</param>
+    public async Task<bool> ShouldShowDisoMessageAsync(int calendarYear)
+    {
+        using var db = await _db.CreateDbContextAsync();
+        var year = calendarYear.ToString(CultureInfo.InvariantCulture);
+        return await db.Settings.AnyAsync(x => x.SettingKey == "shenshaicalendar" && x.IsEnabled == 1)
+               && !await db.Settings.AnyAsync(x => x.SettingKey == DisoMessageKey &&
+                   x.SettingValue == year && x.IsEnabled == 1);
+    }
+
+    /// <summary>
+    ///     Records acknowledgement of the Diso message for the specified Shahenshahi year.
+    /// </summary>
+    /// <param name="calendarYear">The Shahenshahi (Yazdegerdi) year to record.</param>
+    public async Task MarkDisoMessageShownAsync(int calendarYear)
+    {
+        using var db = await _db.CreateDbContextAsync();
+        var setting = await db.Settings.FirstOrDefaultAsync(x => x.SettingKey == DisoMessageKey);
+        if (setting is null)
+        {
+            setting = new Setting { SettingKey = DisoMessageKey };
+            db.Settings.Add(setting);
+        }
+        setting.SettingValue = calendarYear.ToString(CultureInfo.InvariantCulture);
+        setting.IsEnabled = 1;
+        await db.SaveChangesAsync();
+    }
+
+    /// <summary>
+    ///     Checks whether the calendar is enabled and the Khordad Sal greeting has not been acknowledged this year.
+    ///     The caller checks whether today is Fravardin–Khordad.
+    /// </summary>
+    /// <param name="calendarYear">The current Shahenshahi (Yazdegerdi) year.</param>
+    public async Task<bool> ShouldShowKhordadSalGreetingAsync(int calendarYear)
+    {
+        using var db = await _db.CreateDbContextAsync();
+        var year = calendarYear.ToString(CultureInfo.InvariantCulture);
+        return await db.Settings.AnyAsync(x => x.SettingKey == "shenshaicalendar" && x.IsEnabled == 1)
+               && !await db.Settings.AnyAsync(x => x.SettingKey == KhordadSalGreetingKey &&
+                   x.SettingValue == year && x.IsEnabled == 1);
+    }
+
+    /// <summary>
+    ///     Records acknowledgement of the Khordad Sal greeting for the specified Shahenshahi year.
+    /// </summary>
+    /// <param name="calendarYear">The Shahenshahi (Yazdegerdi) year to record.</param>
+    public async Task MarkKhordadSalGreetingShownAsync(int calendarYear)
+    {
+        using var db = await _db.CreateDbContextAsync();
+        var setting = await db.Settings.FirstOrDefaultAsync(x => x.SettingKey == KhordadSalGreetingKey);
+        if (setting is null)
+        {
+            setting = new Setting { SettingKey = KhordadSalGreetingKey };
+            db.Settings.Add(setting);
+        }
+        setting.SettingValue = calendarYear.ToString(CultureInfo.InvariantCulture);
+        setting.IsEnabled = 1;
+        await db.SaveChangesAsync();
+    }
+
+    /// <summary>
+    ///     Checks whether the calendar is enabled and the user has neither imported nor declined the shared list.
+    ///     Used before opening the automatic prompt and fetching the list from the API.
+    /// </summary>
+    public async Task<bool> ShouldOfferObservancesAsync()
+    {
+        using var db = await _db.CreateDbContextAsync();
+        return await db.Settings.AnyAsync(x => x.SettingKey == "shenshaicalendar" && x.IsEnabled == 1)
+               && !await db.Settings.AnyAsync(x => x.SettingKey == ObservancesImportKey && x.IsEnabled == 1);
+    }
+
+    /// <summary>
+    ///     Records a confirmed decline, stopping future automatic prompts and shared-list API requests.
+    ///     Leaves existing reminders unchanged.
+    /// </summary>
+    public async Task DismissObservancesAsync()
+    {
+        using var db = await _db.CreateDbContextAsync();
+        var setting = await db.Settings.FirstOrDefaultAsync(x => x.SettingKey == ObservancesImportKey);
+        if (setting is null)
+        {
+            setting = new Setting { SettingKey = ObservancesImportKey };
+            db.Settings.Add(setting);
+        }
+        setting.SettingValue = "declined";
+        setting.IsEnabled = 1;
+        await db.SaveChangesAsync();
+    }
+
     private static readonly HashSet<string> CurrencyIconCodes = new(StringComparer.OrdinalIgnoreCase)
     {
         "AUD", "CAD", "CHF", "CNY", "EUR", "GBP", "HKD", "INR",
@@ -36,31 +134,20 @@ internal class SettingsService
         ["RUB"] = "RU",
         ["SGD"] = "SG",
         ["USD"] = "US"
-    };
-
-    private static readonly Dictionary<string, string> CurrencyCountryOverrides = new(StringComparer.OrdinalIgnoreCase)
+    },
+    CurrencyCountryOverrides = new(StringComparer.OrdinalIgnoreCase)
     {
         ["EUR"] = "European Union"
     };
+
+    // Built on first use (country picker), not when the shell is constructed.
+    private static readonly Lazy<List<Country>> CountryCatalog = new(BuildCountryCatalog);
 
     /// <summary>
     ///     A comprehensive list of world countries derived from system cultures.
     ///     Used to populate region-specific data like currency symbols and distance units.
     /// </summary>
-    public readonly List<Country> AllCountries = CultureInfo
-        .GetCultures(CultureTypes.SpecificCultures)
-        .Select(c => new RegionInfo(c.Name))
-        .DistinctBy(r => r.TwoLetterISORegionName)
-        .Select(r => new Country
-        {
-            Code = r.TwoLetterISORegionName,
-            Name = r.EnglishName,
-            CurrencyCode = r.ISOCurrencySymbol,
-            CurrencySymbol = r.CurrencySymbol,
-            Continent = GetContinentFromCode(r.TwoLetterISORegionName)
-        })
-        .OrderBy(c => c.Name)
-        .ToList();
+    public List<Country> AllCountries => CountryCatalog.Value;
 
     private readonly IDbContextFactory<SqLiteDbContext> _db;
 
@@ -73,11 +160,11 @@ internal class SettingsService
 
     // A stored photo is a JPEG data URL. Anything else on that row is still a file path,
     // or a PNG/GIF/WebP data URL left by the first import. Both of those are converted once.
-    private const string ImagePrefix = "data:image/";
-    private const string JpegPrefix = "data:image/jpeg";
+    private const string ImagePrefix = "data:image/", JpegPrefix = "data:image/jpeg";
     private const int JpegMaxWidth = 800;
     private readonly ConcurrentDictionary<string, string> _imageCache = new();
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> ImageGates = new();
+    private static readonly SemaphoreSlim ChartPreferencesGate = new(1);
 
     public async Task<List<Setting>> GetSettingsAsync()
     {
@@ -96,8 +183,53 @@ internal class SettingsService
         return await query.ToListAsync().ConfigureAwait(false);
     }
 
-    public bool TryGetCachedVehicleImage(string vehicle, out string url) =>
-        _imageCache.TryGetValue(vehicle, out url!);
+    public IEnumerable<string> GetActiveVehicleNames(IEnumerable<Setting> settings) =>
+        settings.Where(row => row.SettingKey == "vehicle" && row.IsEnabled != 0)
+            .Select(row => row.SettingValue.Trim())
+            .Where(name => name.Length > 0 && !name.Equals("NA", StringComparison.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase);
+
+    public async Task<ChartPreferences> GetChartPreferencesAsync(ChartTracker tracker)
+    {
+        using var db = await _db.CreateDbContextAsync();
+        var key = DashboardCharts.SettingKey(tracker);
+        var json = await db.Settings.Where(setting => setting.SettingKey == key)
+            .Select(setting => setting.SettingValue)
+            .FirstOrDefaultAsync();
+        return DashboardCharts.ReadForTracker(tracker, json);
+    }
+
+    public Task<Dictionary<string, ChartPreferences>> UpdateChartPreferencesAsync(
+        IReadOnlyList<ChartTracker> trackers, Func<ChartPreferences, ChartPreferences> update) =>
+        UpdateChartPreferencesAsync(trackers, (_, current) => update(current));
+
+    public async Task<Dictionary<string, ChartPreferences>> UpdateChartPreferencesAsync(
+        IReadOnlyList<ChartTracker> trackers, Func<ChartTracker, ChartPreferences, ChartPreferences> update)
+    {
+        await ChartPreferencesGate.WaitAsync();
+        try
+        {
+            var updated = new Dictionary<string, ChartPreferences>();
+            foreach (var tracker in trackers)
+                updated[tracker.Key] = update(tracker, await GetChartPreferencesAsync(tracker));
+
+            await SaveSettingsAsync(trackers.Select(tracker => new Setting
+            {
+                SettingKey = DashboardCharts.SettingKey(tracker),
+                SettingValue = JsonSerializer.Serialize(updated[tracker.Key])
+            }).ToArray());
+            return updated;
+        }
+        finally
+        {
+            ChartPreferencesGate.Release();
+        }
+    }
+
+    public bool TryGetCachedVehicleImage(string vehicle, out string url)
+    {
+        return _imageCache.TryGetValue(vehicle, out url!);
+    }
 
     public async Task<Dictionary<string, string>> GetVehicleImagesAsync(IEnumerable<string> vehicles)
     {
@@ -105,12 +237,10 @@ internal class SettingsService
         var result = new Dictionary<string, string>(wanted.Count);
         var missing = new List<string>();
         foreach (var vehicle in wanted)
-        {
             if (_imageCache.TryGetValue(vehicle, out var cached))
                 result[vehicle] = cached;
             else
                 missing.Add(vehicle);
-        }
 
         if (missing.Count == 0)
             return result;
@@ -232,8 +362,10 @@ internal class SettingsService
         }
     }
 
-    private static bool IsStoredJpeg(string value) =>
-        value.StartsWith(JpegPrefix, StringComparison.OrdinalIgnoreCase);
+    private static bool IsStoredJpeg(string value)
+    {
+        return value.StartsWith(JpegPrefix, StringComparison.OrdinalIgnoreCase);
+    }
 
     // Save first. The file is removed only after the row no longer points at it.
     private async Task<string> ReplaceWithJpegAsync(SqLiteDbContext db, Setting setting, byte[] bytes)
@@ -256,7 +388,7 @@ internal class SettingsService
     {
         using var ms = new MemoryStream(source);
         var image = PlatformImage.FromStream(ms)
-            ?? throw new InvalidOperationException("The data could not be read as an image.");
+                    ?? throw new InvalidOperationException("The data could not be read as an image.");
 
         var width = Math.Max(1f, image.Width);
         var targetWidth = Math.Max(1, (int)Math.Min(JpegMaxWidth, width));
@@ -274,18 +406,14 @@ internal class SettingsService
         using var db = await _db.CreateDbContextAsync();
         var existing = await db.Settings.FirstOrDefaultAsync(v => v.SettingKey == vehicleName);
         if (existing != null)
-        {
             existing.SettingValue = dataUrl;
-        }
         else
-        {
             db.Settings.Add(new Setting
             {
                 SettingKey = vehicleName,
                 SettingValue = dataUrl,
                 IsEnabled = 1
             });
-        }
 
         await db.SaveChangesAsync();
         _imageCache[vehicleName] = dataUrl;
@@ -295,9 +423,13 @@ internal class SettingsService
     ///     Updates existing settings or adds new ones if the keys do not exist.
     ///     <br /><b>Business Rule:</b> Special handling for "category" keys to ensure they are updated correctly.
     /// </summary>
-    public async Task<int> SaveSettingsAsync(params Setting[] newSettings)
+    public Task<int> SaveSettingsAsync(params Setting[] newSettings) => SaveSettingsAsync(false, newSettings);
+
+    public async Task<int> SaveSettingsAsync(bool clearVehicles, params Setting[] newSettings)
     {
         using var db = await _db.CreateDbContextAsync();
+        if (clearVehicles)
+            db.Settings.RemoveRange(await db.Settings.Where(setting => setting.SettingKey == "vehicle").ToListAsync());
 
         // 1. Group incoming settings by Key (e.g., "vehicle", "category")
         var groupedNewSettings = newSettings.GroupBy(x => x.SettingKey);
@@ -340,6 +472,72 @@ internal class SettingsService
 
         // 3. One single SaveChanges at the very end for performance and atomicity
         return await db.SaveChangesAsync();
+    }
+
+    /// <summary>
+    ///     Currency icon and feature flags for the top nav, in one query.
+    ///     Does not enumerate cultures.
+    /// </summary>
+    public async Task<(string Icon, bool Expense, bool Mileage, bool Shenshai, bool Steps)> GetNavStateAsync()
+    {
+        using var db = await _db.CreateDbContextAsync();
+        var rows = await db.Settings.AsNoTracking()
+            .Where(x => x.SettingKey == "currency"
+                        || x.SettingKey == "expensetracker"
+                        || x.SettingKey == "mileagetracker"
+                        || x.SettingKey == "shenshaicalendar"
+                        || x.SettingKey == "stepstracker")
+            .Select(x => new { x.SettingKey, x.SettingValue, x.IsEnabled })
+            .ToListAsync();
+
+        string? currency = null;
+        int? expense = null, mileage = null, shenshai = null, steps = null;
+        foreach (var row in rows)
+        {
+            switch (row.SettingKey)
+            {
+                case "currency" when currency is null:
+                    currency = row.SettingValue;
+                    break;
+                case "expensetracker" when expense is null:
+                    expense = row.IsEnabled;
+                    break;
+                case "mileagetracker" when mileage is null:
+                    mileage = row.IsEnabled;
+                    break;
+                case "shenshaicalendar" when shenshai is null:
+                    shenshai = row.IsEnabled;
+                    break;
+                case "stepstracker" when steps is null:
+                    steps = row.IsEnabled;
+                    break;
+            }
+        }
+
+        return (
+            GetCurrencyIconForCode(currency),
+            (expense ?? 0) != 0,
+            (mileage ?? 0) != 0,
+            (shenshai ?? 0) != 0,
+            (steps ?? 0) != 0);
+    }
+
+    private static List<Country> BuildCountryCatalog()
+    {
+        return CultureInfo
+            .GetCultures(CultureTypes.SpecificCultures)
+            .Select(c => new RegionInfo(c.Name))
+            .DistinctBy(r => r.TwoLetterISORegionName)
+            .Select(r => new Country
+            {
+                Code = r.TwoLetterISORegionName,
+                Name = r.EnglishName,
+                CurrencyCode = r.ISOCurrencySymbol,
+                CurrencySymbol = r.CurrencySymbol,
+                Continent = GetContinentFromCode(r.TwoLetterISORegionName)
+            })
+            .OrderBy(c => c.Name)
+            .ToList();
     }
 
     /// <summary>
@@ -955,14 +1153,12 @@ internal class SettingsService
             x.SettingKey == "announcement" && x.SettingValue == id);
 
         if (existing == null)
-        {
             db.Settings.Add(new Setting
             {
                 SettingKey = "announcement",
                 SettingValue = id,
                 IsEnabled = 1
             });
-        }
         else if (existing.IsEnabled == 1 && isSeen)
             existing.IsEnabled = 0;
         else

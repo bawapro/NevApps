@@ -1,0 +1,8 @@
+::deep .reply-label {
+    font-style: italic;
+}
+
+::deep .reply-text {
+    font-weight: bold;
+    color: var(--mud-palette-primary);
+}

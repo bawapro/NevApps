@@ -33,12 +33,10 @@ internal class MileageTrackerService
         _state = stateService;
     }
 
-    private Task<List<VehicleMileageSummary>>? _dashboardTask;
     private Task? _warmTask;
 
     private void MarkDashboardDirty()
     {
-        _dashboardTask = null;
         _warmTask = null;
         if (_state is not null)
             _state.DashboardReload = true;
@@ -166,15 +164,37 @@ internal class MileageTrackerService
     }
 
     /// <summary>
-    ///     Updates an existing mileage record in the database.
+    ///     Updates an existing mileage record and its linked fuel expense.
     /// </summary>
     public async Task<int> UpdateMileageAsync(MileageTracker obj)
     {
         try
         {
             using var db = await _db.CreateDbContextAsync();
+            await using var transaction = await db.Database.BeginTransactionAsync();
             db.MileageTrackers.Update(obj);
+            if (obj.FuelPrice is decimal fuelPrice)
+            {
+                var expense = await db.ExpenseTrackers.FirstOrDefaultAsync(e => e.TripId == obj.Id);
+                if (expense == null)
+                {
+                    expense = new ExpenseTracker
+                    {
+                        TripId = obj.Id,
+                        Category = "Travel",
+                        Type = _state?.GetVehicleIsEV(obj.Vehicle) == true ? "Charging" : "Gas",
+                        Detail = obj.Vehicle
+                    };
+                    db.ExpenseTrackers.Add(expense);
+                }
+
+                expense.Date = obj.Date;
+                expense.Place = obj.End.Split('*')[0];
+                expense.Price = fuelPrice;
+            }
+
             var n = await db.SaveChangesAsync();
+            await transaction.CommitAsync();
             if (n > 0)
                 MarkDashboardDirty();
             return n;

@@ -25,19 +25,3 @@
         </MudButton>
     </DialogActions>
 </MudDialog>
-
-@code {
-    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
-
-    [Parameter] public IReadOnlyList<string> MatchingPlaces { get; set; } = [];
-
-    private void Choose(string name)
-    {
-        MudDialog.Close(DialogResult.Ok(name));
-    }
-
-    private void Cancel()
-    {
-        MudDialog.Cancel();
-    }
-}

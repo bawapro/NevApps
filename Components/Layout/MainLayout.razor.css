@@ -75,3 +75,35 @@ main {
         padding-right: 1.5rem !important;
     }
 }
+
+.detail-back-hit {
+    min-width: 44px;
+    min-height: 44px;
+    cursor: pointer;
+}
+
+.detail-body {
+    padding-bottom: calc(48px + var(--app-bottom-inset, 0px));
+}
+
+.detail-back-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 12;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 2px 16px calc(2px + var(--app-bottom-inset, 0px));
+    background: var(--mud-palette-appbar-background, var(--mud-palette-primary));
+    color: var(--mud-palette-appbar-text, #fff);
+    box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.detail-back-button {
+    min-width: 96px;
+    min-height: 36px;
+    cursor: pointer;
+    gap: 4px;
+}

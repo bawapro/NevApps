@@ -1,0 +1,49 @@
+.chart-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: 0.5rem;
+}
+
+.chart-cell {
+    min-width: 0;
+}
+
+.chart-grid-stacked {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.chart-currency-picker {
+    width: 6.25rem;
+}
+
+.mileage-measure-picker {
+    width: min(100%, 10rem);
+    margin-inline-start: auto;
+    text-align: start;
+}
+
+.chart-summary-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+}
+
+.chart-summary-header ::deep .chart-summary-title {
+    flex: 1 1 9rem;
+    min-width: 0;
+}
+
+.chart-summary-header ::deep .chart-summary-title .mud-icon-button {
+    flex-shrink: 0;
+}
+
+.chart-summary-header ::deep .chart-summary-period {
+    margin-inline-start: auto;
+}
+
+.chart-summary-header ::deep .chart-summary-period .mud-button-root {
+    min-width: 0;
+    padding-inline: 6px;
+}
+

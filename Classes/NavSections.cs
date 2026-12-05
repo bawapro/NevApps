@@ -6,16 +6,15 @@ namespace NevApps.Classes;
 /// </summary>
 public static class NavSections
 {
-    public const int Next = 1;
-    public const int Previous = -1;
+    public const int Next = 1, Previous = -1;
 
-    public const string Home = "/";
-    public const string Expense = "/expense-tracker/add";
-    public const string Mileage = "/mileage-tracker/add";
-    public const string Shenshai = "/shenshai/view";
-    public const string Steps = "/steps-tracker/add";
-    public const string Settings = "/view-settings";
-    public const string Support = "/view-support";
+    public const string Home = "/",
+        Expense = "/expense-tracker/add",
+        Mileage = "/mileage-tracker/add",
+        Shenshai = "/shenshai/view",
+        Steps = "/steps-tracker/add",
+        Settings = "/view-settings",
+        Support = "/view-support";
 
     public static readonly IReadOnlyList<string> Canonical =
     [
@@ -27,6 +26,38 @@ public static class NavSections
         Settings,
         Support
     ];
+
+    /// <summary>Identifies record-list routes that participate in view-page swiping.</summary>
+    public static bool IsViewRoute(string relativePath) => ViewSection(relativePath) is not null;
+
+    /// <summary>
+    ///     Finds the neighboring enabled menu and opens its view route, preserving app-bar order and wraparound.
+    ///     Menus with a single page use their existing route.
+    /// </summary>
+    public static string? ViewNeighbor(string relativePath, int direction, Features features)
+    {
+        var section = ViewSection(relativePath) ?? CanonicalShell(relativePath);
+        if (section is null)
+            return null;
+        var target = Neighbor(section, direction, features);
+        return target switch
+        {
+            Expense => "/expense-tracker/view",
+            Mileage => "/mileage-tracker/view",
+            Shenshai => "/reminders?view=true",
+            Steps => "/steps-tracker/view",
+            _ => target
+        };
+    }
+
+    private static string? ViewSection(string relativePath) => Normalize(relativePath).ToLowerInvariant() switch
+    {
+        "expense-tracker/view" => Expense,
+        "mileage-tracker/view" => Mileage,
+        "steps-tracker/view" => Steps,
+        "reminders" => Shenshai,
+        _ => null
+    };
 
     public static bool IsShellRoute(string relativePath)
     {

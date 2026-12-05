@@ -13,10 +13,9 @@ namespace NevDBClass.Migrations
     partial class SqLiteDbContextModelSnapshot : ModelSnapshot
     {
         protected override void BuildModel(ModelBuilder modelBuilder)
-
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.10");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.12");
 
             modelBuilder.Entity("NevDBClass.Models.ExpenseTracker", b =>
                 {
@@ -197,6 +196,50 @@ namespace NevDBClass.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Settings");
+                });
+
+            modelBuilder.Entity("NevDBClass.Models.StepsTracker", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Distance")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("End")
+                        .IsRequired()
+                        .HasColumnType("TEXT COLLATE NOCASE");
+
+                    b.Property<string>("EndDateTime")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasColumnType("TEXT COLLATE NOCASE");
+
+                    b.Property<string>("RawData")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Start")
+                        .IsRequired()
+                        .HasColumnType("TEXT COLLATE NOCASE");
+
+                    b.Property<string>("StartDateTime")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Steps")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StartDateTime", "EndDateTime", "Start", "End", "Steps", "Distance", "Mode")
+                        .IsUnique();
+
+                    b.ToTable("StepsTrackers");
                 });
 #pragma warning restore 612, 618
         }

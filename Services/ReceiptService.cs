@@ -100,7 +100,7 @@ public class ReceiptService
 
     private static readonly string[] GenericReceiptLines =
     [
-        "takeout", "supermarket", "customer","copy"
+        "takeout", "supermarket", "customer", "copy"
     ];
 
     /// <summary>
@@ -137,14 +137,12 @@ public class ReceiptService
 
             var found = false;
             foreach (var line in lines)
-            {
                 if (line.Contains(name, StringComparison.OrdinalIgnoreCase)
                     || (IsMerchantLine(line) && name.Contains(line, StringComparison.OrdinalIgnoreCase)))
                 {
                     found = true;
                     break;
                 }
-            }
 
             if (found)
                 matched.Add(name);
@@ -226,9 +224,7 @@ public class ReceiptService
                 var internalSeps = new[] { '/', '-', ',' };
                 var subComponents = cleanToken.Split(internalSeps, StringSplitOptions.RemoveEmptyEntries);
 
-                string foundMonth = null;
-                string foundDay = null;
-                string foundYear = null;
+                string foundMonth = null, foundDay = null, foundYear = null;
 
                 foreach (var part in subComponents)
                 {
@@ -508,8 +504,7 @@ public class ReceiptService
 
     private (decimal rate, decimal filled) ParseFuelData(string[] lines)
     {
-        decimal litres = 0;
-        decimal pricePerLitre = 0;
+        decimal litres = 0, pricePerLitre = 0;
 
         var fuelLines = lines
             .Select(line => line.Replace("$", "").Trim())

@@ -1,0 +1,102 @@
+::deep .page-note {
+    font-style: italic;
+    opacity: 0.85;
+    letter-spacing: 0.3px;
+}
+
+::deep .icon-bottom {
+    vertical-align: bottom;
+}
+
+::deep .icon-middle {
+    vertical-align: middle;
+}
+
+.metric-value {
+    font-size: clamp(1.5rem, 7vw, 2.2rem);
+    font-weight: 800;
+    letter-spacing: -0.05em;
+    line-height: 1.1;
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.color-primary {
+    color: var(--mud-palette-primary);
+}
+
+.color-secondary {
+    color: var(--mud-palette-secondary);
+}
+
+::deep .bg-hover {
+    background-color: var(--mud-palette-background-grey);
+}
+
+::deep .metric-paper {
+    overflow: hidden;
+}
+
+.steps-session-pane {
+    max-height: min(36vh, 280px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+}
+
+.steps-session-row {
+    display: grid;
+    grid-template-columns: 28px 1fr auto 40px;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 4px;
+    border-bottom: 1px solid var(--mud-palette-lines-default, #333);
+}
+
+.steps-session-header {
+    border-bottom: 1px solid var(--mud-palette-lines-default, #333);
+    padding-bottom: 8px;
+    margin-bottom: 2px;
+}
+
+.steps-session-row:last-child {
+    border-bottom: none;
+}
+
+.home-footer .steps-total {
+    color: var(--mud-palette-primary);
+    font-weight: 600;
+}
+
+.home-footer .bike-total {
+    color: var(--mud-palette-info);
+    font-weight: 600;
+}
+
+.home-footer .distance-total {
+    color: var(--mud-palette-success);
+    font-weight: 600;
+}
+
+.home-footer .unit {
+    color: var(--mud-palette-text-secondary);
+    font-size: smaller;
+}
+
+::deep .session-clock {
+    font-family: monospace;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+::deep .session-date,
+::deep .session-time {
+    white-space: nowrap;
+}
+
+::deep .session-time {
+    opacity: 0.75;
+}
